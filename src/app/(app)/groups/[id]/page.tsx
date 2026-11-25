@@ -13,7 +13,7 @@ import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import ListItemText from "@mui/material/ListItemText";
 import { ArrowBack } from "@mui/icons-material";
-import { formatRelativeTime } from "@/app/lib/date-utils";
+import { formatDeadlineDate, formatRelativeTime } from "@/app/lib/date-utils";
 import DialogButton from "@/app/dialog/dialog-button";
 import CreateRoundForm from "./round-form";
 import SongSubmissionForm from "./song-submission-form";
@@ -98,7 +98,8 @@ export default async function GroupPage({
                     color="text.secondary"
                     sx={{ paddingLeft: 1 }}
                   >
-                    Due in {formatRelativeTime(latestRound.submissionDeadline)}
+                    Due {formatRelativeTime(latestRound.submissionDeadline)} •{" "}
+                    {formatDeadlineDate(latestRound.submissionDeadline)}
                   </Typography>
                 </>
               }
@@ -111,11 +112,7 @@ export default async function GroupPage({
             </DialogButton>
           )}
           {roundState === RoundState.Voting && latestRound && (
-            <Button
-              variant="contained"
-              color="info"
-              sx={{ width: "100%" }}
-            >
+            <Button variant="contained" color="info" sx={{ width: "100%" }}>
               Vote{" "}
               <Typography
                 component="span"
@@ -123,7 +120,8 @@ export default async function GroupPage({
                 color="text.secondary"
                 sx={{ paddingLeft: 1 }}
               >
-                Due in {formatRelativeTime(latestRound.votingDeadline)}
+                Due {formatRelativeTime(latestRound.votingDeadline)} •{" "}
+                {formatDeadlineDate(latestRound.votingDeadline)}
               </Typography>
             </Button>
           )}
