@@ -5,11 +5,9 @@ import { useEffect, useState } from "react";
 import {
   Alert,
   Box,
-  Card,
   CardContent,
   CircularProgress,
   Stack,
-  Typography,
 } from "@mui/material";
 
 interface Props {
@@ -109,7 +107,7 @@ export default function SoundCloudPlayer({ id, url }: Props) {
   }, [url]);
 
   return (
-    <Box sx={{ p:0 }}>
+    <Box sx={{ p: 0 }}>
       <CardContent sx={{ p: 0, m: 0 }}>
         <Stack>
           {error && <Alert severity="error">{error}</Alert>}

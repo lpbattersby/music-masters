@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 /**
  * Fetch metadata for a SoundCloud URL using the oEmbed endpoint.
  * The function returns the player URL (iframe src), the track title,
@@ -17,9 +15,12 @@ import { z } from "zod";
  * @param url The SoundCloud track URL entered by the user.
  * @returns Promise resolving to an object with the required metadata.
  */
-export async function fetchSoundCloudMetadata(
-  url: string
-): Promise<{ playerUrl: string; trackTitle: string; artist: string; artworkUrl: string }> {
+export async function fetchSoundCloudMetadata(url: string): Promise<{
+  playerUrl: string;
+  trackTitle: string;
+  artist: string;
+  artworkUrl: string;
+}> {
   // Ensure the endpoint uses HTTPS
   const endpoint = new URL("https://soundcloud.com/oembed");
   endpoint.searchParams.set("format", "json");
@@ -32,7 +33,9 @@ export async function fetchSoundCloudMetadata(
   const timeoutId = window.setTimeout(() => controller.abort(), 10000);
 
   try {
-    const response = await fetch(endpoint.toString(), { signal: controller.signal });
+    const response = await fetch(endpoint.toString(), {
+      signal: controller.signal,
+    });
     if (!response.ok) {
       throw new Error("Could not fetch SoundCloud oEmbed data.");
     }
