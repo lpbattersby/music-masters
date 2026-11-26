@@ -31,7 +31,6 @@ export function useSoundCloudMetadata(songUrl: string): MetadataResult {
   });
 
   useEffect(() => {
-    // Check cache first
     const cached = metadataCache.get(songUrl);
     if (cached) {
       queueMicrotask(() => {

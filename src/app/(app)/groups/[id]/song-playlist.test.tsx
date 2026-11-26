@@ -5,7 +5,6 @@ import userEvent from "@testing-library/user-event";
 import type { SongWithSubmitter } from "@/app/lib/submissions";
 import SongPlaylist from "./song-playlist";
 
-// Stub the global fetch used by the oEmbed metadata hook.
 vi.stubGlobal(
   "fetch",
   vi.fn(async (url: string) => {
@@ -86,19 +85,19 @@ const songs: SongWithSubmitter[] = [
     songUrl: "https://soundcloud.com/artist/song-2",
     displayName: "Bob",
   },
+  {
+    submissionId: "sub-3",
+    songUrl: "https://soundcloud.com/artist/song-3",
+    displayName: "Charlie",
+  },
 ];
 
-// Renders the playlist wired to a fresh mock widget and, in the same
-// batch, fires the READY event for the initial iframe load.  React batches
-// widget creation, event binding and the ready handler, so the READY
-// handler sees the state after the user's first play() call rather than
-// the pre-click state from the render.
+// Renders the playlist wired to a fresh mock widget. The READY event is
+// emitted after the component binds its widget event handlers, which
+// happens after waitReady() resolves.
 const setupPlayer = () => {
   const mock = createMockWidget();
-  widgetApiMock.createWidget.mockImplementation(() => {
-    queueMicrotask(() => mock._emit("ready"));
-    return mock;
-  });
+  widgetApiMock.createWidget.mockImplementation(() => mock);
   const result = render(<SongPlaylist songs={songs} revealNames={true} />);
   return { mock, ...result };
 };
@@ -115,11 +114,18 @@ const emitPaused = (mock: ReturnType<typeof createMockWidget>) => {
   });
 };
 
-// Waits for the component to wire up the widget and the metadata to load.
-const waitReady = () =>
+const emitReady = (mock: ReturnType<typeof createMockWidget>) => {
+  act(() => {
+    mock._emit("ready");
+  });
+};
+
+// Waits for the component to wire up the widget, bind handlers, and load metadata.
+const waitReady = (mock: ReturnType<typeof createMockWidget>) =>
   waitFor(() => {
     expect(widgetApiMock.loadWidgetApi).toHaveBeenCalled();
     expect(widgetApiMock.createWidget).toHaveBeenCalled();
+    expect(mock._boundCount()).toBeGreaterThan(0);
     expect(playButton(songs[0].songUrl)).toBeInTheDocument();
   });
 
@@ -137,7 +143,7 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
   it("initialises the iframe with the real player page for the first song", async () => {
     const { mock } = setupPlayer();
 
-    await waitReady();
+    await waitReady(mock);
 
     const iframe = document.querySelector(
       "iframe[title='SoundCloud Player']",
@@ -160,7 +166,8 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
       errors.push(args),
     );
 
-    await waitReady();
+    await waitReady(mock);
+    emitReady(mock);
 
     // 1. Press play on the first song: the track is already loaded via
     //    the initial iframe src, so the widget resumes directly without
@@ -199,7 +206,7 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
     // Re-arm the widget mock without the ready emission.
     widgetApiMock.createWidget.mockImplementation(() => mock);
 
-    await waitReady();
+    await waitReady(mock);
 
     // Click play on the current track while it is still loading.
     await event.click(playButton(songs[0].songUrl));
@@ -221,7 +228,8 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
     const event = userEvent.setup();
     const { mock } = setupPlayer();
 
-    await waitReady();
+    await waitReady(mock);
+    emitReady(mock);
 
     // Start playing the first song (direct play, no load).
     await event.click(playButton(songs[0].songUrl));
@@ -250,7 +258,7 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
     const event = userEvent.setup();
     const { mock } = setupPlayer();
 
-    await waitReady();
+    await waitReady(mock);
 
     await event.click(playButton(songs[1].songUrl));
     expect(mock.load).toHaveBeenCalledTimes(1);
@@ -260,11 +268,49 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
     });
   });
 
+  it("reloads a previous song when skipping back", async () => {
+    const event = userEvent.setup();
+    const { mock } = setupPlayer();
+
+    await waitReady(mock);
+    emitReady(mock);
+
+    // Play first song
+    await event.click(playButton(songs[0].songUrl));
+    await waitFor(() => expect(mock.play).toHaveBeenCalledTimes(1));
+
+    // Skip forward to second song
+    await event.click(playButton(songs[1].songUrl));
+    await waitFor(() =>
+      expect(mock.load).toHaveBeenCalledWith(songs[1].songUrl, expect.anything()),
+    );
+
+    // Simulate the widget finishing loading song 1 by calling its callback
+    const loadCall = mock.load.mock.calls.find(
+      (call) => call[0] === songs[1].songUrl,
+    );
+    expect(loadCall).toBeDefined();
+    const loadCallback = loadCall![1].callback;
+    act(() => {
+      loadCallback();
+    });
+
+    // Skip back to first song - should reload it
+    await event.click(playButton(songs[0].songUrl));
+    await waitFor(() =>
+      expect(mock.load).toHaveBeenCalledWith(songs[0].songUrl, expect.anything()),
+    );
+
+    // Verify load was called twice: once for song 1, once for song 0 again
+    expect(mock.load).toHaveBeenCalledTimes(2);
+  });
+
   it("unbinds the widget on unmount", async () => {
     const event = userEvent.setup();
     const { mock, unmount } = setupPlayer();
 
-    await waitReady();
+    await waitReady(mock);
+    emitReady(mock);
 
     // Start playing.
     await event.click(playButton(songs[0].songUrl));
@@ -279,5 +325,31 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
     // mode re-mounts.
     unmount();
     expect(mock._boundCount()).toBe(0);
+  });
+
+  it("shows loading state", () => {
+    render(<SongPlaylist songs={[]} loading revealNames={true} />);
+    expect(screen.getByRole("progressbar")).toBeTruthy();
+  });
+
+  it("shows empty state when no songs", () => {
+    render(<SongPlaylist songs={[]} revealNames={true} />);
+    expect(screen.getByText("No songs in the playlist yet.")).toBeTruthy();
+  });
+
+  it("shows track count in header", () => {
+    render(<SongPlaylist songs={songs} revealNames={true} />);
+    expect(screen.getByText("3 songs")).toBeTruthy();
+  });
+
+  it("handles error state", () => {
+    render(
+      <SongPlaylist
+        songs={[]}
+        error="Failed to load tracks"
+        revealNames={true}
+      />,
+    );
+    expect(screen.getByText("Failed to load tracks")).toBeTruthy();
   });
 });

@@ -11,10 +11,15 @@ declare global {
   }
 }
 
+export interface WidgetLoadOptions {
+  auto_play?: boolean;
+  callback?: () => void;
+}
+
 export interface Widget {
   bind(event: string, callback: () => void): void;
   unbind(event: string, callback: () => void): void;
-  load(url: string, options?: Record<string, unknown>): void;
+  load(url: string, options?: WidgetLoadOptions): void;
   play(): void;
   pause(): void;
   next(): void;
@@ -42,8 +47,6 @@ export function loadWidgetApi(): Promise<SCNamespace | null> {
     }
 
     const script = document.createElement("script");
-    // Add a cache-buster to prevent serving a stale api.js that may be
-    // missing or broken.
     script.src = "https://w.soundcloud.com/player/api.js?t=" + Date.now();
     script.async = true;
     script.onload = () => {
