@@ -21,7 +21,7 @@ export function PlaylistControls({
   onNext,
 }: Props) {
   return (
-    <Stack component="div" direction="row" spacing={2}>
+    <Stack direction="row" spacing={2} sx={{ justifyContent: "space-between" }}>
       <IconButton
         onClick={onPrev}
         disabled={currentIndex === 0 || currentIndex === null}

@@ -24,7 +24,16 @@ export function PlaylistTrack({
 }: Props) {
   const metadata = useSoundCloudMetadata(song.songUrl);
   const displayName = revealNames ? song.displayName : null;
-  const title = metadata.title || song.songUrl;
+  const rawTitle = metadata.title || song.songUrl;
+  const artistSuffix = metadata.artistName
+    ? ` by ${metadata.artistName}`
+    : null;
+  const title =
+    metadata.title &&
+    artistSuffix &&
+    rawTitle.toLowerCase().endsWith(artistSuffix.toLowerCase())
+      ? rawTitle.slice(0, -artistSuffix.length).trimEnd()
+      : rawTitle;
 
   return (
     <ListItem sx={{ p: 0 }}>
@@ -41,10 +50,10 @@ export function PlaylistTrack({
         </Avatar>
         <Stack sx={{ flexGrow: 1, minWidth: 0, mr: 2 }}>
           <Typography variant="body2" noWrap>
-            {metadata.artistName || song.songUrl}
+            {title}
           </Typography>
           <Typography variant="body2" color="text.secondary" noWrap>
-            {title}
+            {metadata.artistName || song.songUrl}
           </Typography>
           {displayName && (
             <Typography variant="body2" color="text.disabled">

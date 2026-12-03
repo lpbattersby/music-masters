@@ -12,6 +12,8 @@ test.describe("create group journey", () => {
   test("a visitor can create a group and get redirected to the group page", async ({
     page,
   }) => {
+    test.setTimeout(10_000);
+
     const [user] = await createTestUsers(1);
     await page.goto("/login");
 

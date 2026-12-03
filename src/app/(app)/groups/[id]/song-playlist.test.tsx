@@ -26,27 +26,42 @@ vi.stubGlobal(
   }),
 );
 
-// A fake SoundCloud widget with an event emitter and call spies.
+// Mirror the Widget API's event payload and asynchronous getter callbacks.
 const createMockWidget = () => {
-  const handlers: Record<string, (() => void)[]> = {};
+  const handlers: Record<string, ((...args: unknown[]) => void)[]> = {};
   const calls = {
     load: vi.fn(),
     play: vi.fn(),
     pause: vi.fn(),
+    seekTo: vi.fn(),
     next: vi.fn(),
     prev: vi.fn(),
   };
-  const emit = (event: string) => handlers[event]?.forEach((h) => h());
+  const emit = (event: string, ...args: unknown[]) =>
+    handlers[event]?.forEach((h) => h(...args));
   const widget = {
-    bind: (event: string, callback: () => void) => {
+    bind: (event: string, callback: (...args: unknown[]) => void) => {
       handlers[event] = [...(handlers[event] ?? []), callback];
     },
-    unbind: (event: string, callback: () => void) => {
+    unbind: (event: string, callback: (...args: unknown[]) => void) => {
       handlers[event] = (handlers[event] ?? []).filter((h) => h !== callback);
     },
     ...calls,
-    seekTo: vi.fn(),
     setVolume: vi.fn(),
+    getDuration: vi.fn(function (
+      this: unknown,
+      callback: (duration: number) => void,
+    ) {
+      callback(180_000);
+      return this;
+    }),
+    getPosition: vi.fn(function (
+      this: unknown,
+      callback: (position: number) => void,
+    ) {
+      callback(0);
+      return this;
+    }),
     _emit: emit,
     _boundCount: () =>
       Object.values(handlers).reduce((sum, h) => sum + h.length, 0),
@@ -71,6 +86,7 @@ vi.mock("./soundcloud-widget", () => ({
     PAUSE: "pause",
     FINISH: "finish",
     ERROR: "error",
+    PLAY_PROGRESS: "playProgress",
   },
 }));
 
@@ -282,7 +298,10 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
     // Skip forward to second song
     await event.click(playButton(songs[1].songUrl));
     await waitFor(() =>
-      expect(mock.load).toHaveBeenCalledWith(songs[1].songUrl, expect.anything()),
+      expect(mock.load).toHaveBeenCalledWith(
+        songs[1].songUrl,
+        expect.anything(),
+      ),
     );
 
     // Simulate the widget finishing loading song 1 by calling its callback
@@ -298,7 +317,10 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
     // Skip back to first song - should reload it
     await event.click(playButton(songs[0].songUrl));
     await waitFor(() =>
-      expect(mock.load).toHaveBeenCalledWith(songs[0].songUrl, expect.anything()),
+      expect(mock.load).toHaveBeenCalledWith(
+        songs[0].songUrl,
+        expect.anything(),
+      ),
     );
 
     // Verify load was called twice: once for song 1, once for song 0 again
@@ -325,6 +347,62 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
     // mode re-mounts.
     unmount();
     expect(mock._boundCount()).toBe(0);
+  });
+
+  it("tracks progress events and seeks to the selected position", async () => {
+    const event = userEvent.setup();
+    const { mock } = setupPlayer();
+    const errors: unknown[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args: unknown[]) =>
+      errors.push(args),
+    );
+
+    await waitReady(mock);
+    emitReady(mock);
+
+    // Start playing the first song.
+    await event.click(playButton(songs[0].songUrl));
+    await waitFor(() => expect(mock.play).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      mock._emit("playProgress", { currentPosition: 30_000 });
+    });
+
+    const seekBar = screen.getByRole("slider");
+    expect(seekBar).toBeInTheDocument();
+    expect(seekBar).toHaveAttribute("aria-valuenow", "30000");
+    expect(seekBar).toHaveAttribute("aria-valuemax", "180000");
+
+    act(() => seekBar.focus());
+    await event.keyboard("{ARROWRIGHT}");
+    expect(mock.seekTo).toHaveBeenCalledWith(30_100);
+    expect(errors).toEqual([]);
+  });
+
+  it("ignores malformed progress event payloads", async () => {
+    const event = userEvent.setup();
+    const { mock } = setupPlayer();
+    const errors: unknown[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args: unknown[]) =>
+      errors.push(args),
+    );
+
+    await waitReady(mock);
+    emitReady(mock);
+
+    await event.click(playButton(songs[0].songUrl));
+    await waitFor(() => expect(mock.play).toHaveBeenCalledTimes(1));
+
+    // A malformed position must not overwrite the valid getter response.
+    act(() => {
+      mock._emit("playProgress", { position: 45_000 });
+    });
+
+    const seekBar = screen.getByRole("slider");
+    expect(seekBar).toBeInTheDocument();
+    expect(seekBar).toHaveAttribute("aria-valuenow", "0");
+    expect(seekBar).toHaveAttribute("aria-valuemax", "180000");
+    expect(errors).toEqual([]);
   });
 
   it("shows loading state", () => {

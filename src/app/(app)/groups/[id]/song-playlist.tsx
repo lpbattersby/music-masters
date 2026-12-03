@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Box,
   CardContent,
@@ -15,13 +15,29 @@ import { WidgetEvents } from "./soundcloud-widget";
 import { useSoundCloudWidget } from "./use-soundcloud-widget";
 import { PlaylistTrack } from "./playlist-track";
 import { PlaylistControls } from "./playlist-controls";
+import { PlaylistSeekBar } from "./playlist-seek-bar";
 
 type WidgetEventName =
   | typeof WidgetEvents.READY
   | typeof WidgetEvents.PLAY
   | typeof WidgetEvents.PAUSE
   | typeof WidgetEvents.FINISH
-  | typeof WidgetEvents.ERROR;
+  | typeof WidgetEvents.ERROR
+  | typeof WidgetEvents.PLAY_PROGRESS;
+
+const toMs = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
+const getCurrentPosition = (event: unknown): number | null => {
+  if (
+    event === null ||
+    typeof event !== "object" ||
+    !("currentPosition" in event)
+  ) {
+    return null;
+  }
+  return toMs(event.currentPosition);
+};
 
 interface Props {
   songs: SongWithSubmitter[];
@@ -39,6 +55,8 @@ export default function SongPlaylist({
   const [currentIndex, setCurrentIndex] = useState<number | null>(null);
   const currentIndexRef = useRef<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [positionMs, setPositionMs] = useState(0);
+  const [durationMs, setDurationMs] = useState<number | null>(null);
   const trackLoadedRef = useRef(false);
   const loadingRef = useRef(false);
   const loadedUrlRef = useRef<string | null>(null);
@@ -54,76 +72,100 @@ export default function SongPlaylist({
   );
 
   const songsRef = useRef(songs);
+  const playIndexRef = useRef<(index: number) => void>(() => {});
   useEffect(() => {
     songsRef.current = songs;
   }, [songs]);
 
-  const startPlayback = useCallback(
-    (index: number) => {
-      const widget = widgetRef.current;
-      if (!widget || !trackLoadedRef.current) return;
-      try {
-        widget.play();
-      } catch (error) {
-        console.error("Error playing widget:", error);
-        setIsPlaying(false);
-      }
-      setCurrentIndex(index);
-      currentIndexRef.current = index;
-      setIsPlaying(true);
-    },
-    [widgetRef],
-  );
-
-  const loadAndPlay = useCallback(
-    (songUrl: string) => {
-      const widget = widgetRef.current;
-      if (!widget) return;
-      loadingRef.current = true;
-      trackLoadedRef.current = false;
-      loadedUrlRef.current = songUrl;
-      pendingPlayRef.current = true;
-      widget.load(songUrl, {
-        auto_play: false,
-        callback: () => {
-          trackLoadedRef.current = true;
-          loadingRef.current = false;
-          if (!pendingPlayRef.current) return;
-          pendingPlayRef.current = false;
-          try {
-            widget.play();
-          } catch (error) {
-            console.error("Error playing widget after load:", error);
-          }
-        },
+  // Reset the seek UI and request the values through the widget's async getters.
+  const trackChange = () => {
+    setPositionMs(0);
+    setDurationMs(null);
+    const widget = widgetRef.current;
+    const songUrl = loadedUrlRef.current;
+    if (!widget || !songUrl) return;
+    try {
+      widget.getDuration((duration) => {
+        if (loadedUrlRef.current !== songUrl) return;
+        const durationMs = toMs(duration);
+        if (durationMs !== null) setDurationMs(durationMs);
       });
-    },
-    [widgetRef],
-  );
+      widget.getPosition((position) => {
+        if (loadedUrlRef.current !== songUrl) return;
+        const positionMs = toMs(position);
+        if (positionMs !== null) setPositionMs(positionMs);
+      });
+    } catch (error) {
+      console.error("Error reading SoundCloud playback time:", error);
+    }
+  };
 
-  const playIndex = useCallback(
-    (index: number) => {
-      if (!widgetRef.current) return;
-      if (loadingRef.current) return;
-      const song = songsRef.current[index];
-      setCurrentIndex(index);
-      currentIndexRef.current = index;
+  const startPlayback = (index: number) => {
+    const widget = widgetRef.current;
+    if (!widget || !trackLoadedRef.current) return;
+    try {
+      widget.play();
+    } catch (error) {
+      console.error("Error playing widget:", error);
+      setIsPlaying(false);
+    }
+    setCurrentIndex(index);
+    currentIndexRef.current = index;
+    setIsPlaying(true);
+    const song = songsRef.current[index];
+    if (song) trackChange();
+  };
 
-      if (loadedUrlRef.current === song.songUrl && trackLoadedRef.current) {
-        startPlayback(index);
-        return;
-      }
-      loadAndPlay(song.songUrl);
-    },
-    [widgetRef, startPlayback, loadAndPlay],
-  );
+  const loadAndPlay = (songUrl: string) => {
+    const widget = widgetRef.current;
+    if (!widget) return;
+    loadingRef.current = true;
+    trackLoadedRef.current = false;
+    loadedUrlRef.current = songUrl;
+    pendingPlayRef.current = true;
+    setPositionMs(0);
+    setDurationMs(null);
+    widget.load(songUrl, {
+      auto_play: false,
+      callback: () => {
+        trackLoadedRef.current = true;
+        loadingRef.current = false;
+        if (!pendingPlayRef.current) return;
+        pendingPlayRef.current = false;
+        try {
+          widget.play();
+        } catch (error) {
+          console.error("Error playing widget after load:", error);
+        }
+        trackChange();
+      },
+    });
+  };
+
+  const playIndex = (index: number) => {
+    if (!widgetRef.current) return;
+    if (loadingRef.current) return;
+    const song = songsRef.current[index];
+    setCurrentIndex(index);
+    currentIndexRef.current = index;
+
+    if (loadedUrlRef.current === song.songUrl && trackLoadedRef.current) {
+      startPlayback(index);
+      return;
+    }
+    loadAndPlay(song.songUrl);
+  };
+
+  useEffect(() => {
+    playIndexRef.current = playIndex;
+  });
 
   useEffect(() => {
     if (songs.length === 0 || !isReady || !widgetRef.current) return;
 
-    const handlers: Record<WidgetEventName, () => void> = {} as Record<
+    const handlers = {} as Record<
       WidgetEventName,
-      () => void
+      (...args: unknown[]) => void
     >;
 
     handlers[WidgetEvents.READY] = () => {
@@ -134,8 +176,17 @@ export default function SongPlaylist({
     handlers[WidgetEvents.PAUSE] = () => setIsPlaying(false);
     handlers[WidgetEvents.FINISH] = () => {
       const idx = currentIndexRef.current;
-      if (idx !== null && idx < songs.length - 1) playIndex(idx + 1);
-      else setIsPlaying(false);
+      if (idx !== null && idx < songs.length - 1) playIndexRef.current(idx + 1);
+      else {
+        setIsPlaying(false);
+        setPositionMs(0);
+      }
+    };
+    // Audio events include currentPosition in milliseconds.
+    handlers[WidgetEvents.PLAY_PROGRESS] = (event) => {
+      if (loadedUrlRef.current === null) return;
+      const positionMs = getCurrentPosition(event);
+      if (positionMs !== null) setPositionMs(positionMs);
     };
     handlers[WidgetEvents.ERROR] = () => {
       trackLoadedRef.current = false;
@@ -154,7 +205,18 @@ export default function SongPlaylist({
         widget.unbind(event, handler),
       );
     };
-  }, [songs.length, isReady, widgetRef, playIndex]);
+  }, [songs.length, isReady, widgetRef]);
+
+  const handleSeek = (newPositionMs: number) => {
+    const widget = widgetRef.current;
+    if (!widget || durationMs === null) return;
+    setPositionMs(newPositionMs);
+    try {
+      widget.seekTo(newPositionMs);
+    } catch (error) {
+      console.error("Error seeking widget:", error);
+    }
+  };
 
   const play = () => {
     if (!widgetRef.current) return;
@@ -281,6 +343,11 @@ export default function SongPlaylist({
             ))}
           </List>
           <Divider sx={{ my: 2 }} />
+          <PlaylistSeekBar
+            positionMs={positionMs}
+            durationMs={durationMs}
+            onSeek={handleSeek}
+          />
           <PlaylistControls
             isPlaying={isPlaying}
             currentIndex={currentIndex}

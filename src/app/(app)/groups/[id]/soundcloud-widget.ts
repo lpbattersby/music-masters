@@ -16,16 +16,22 @@ export interface WidgetLoadOptions {
   callback?: () => void;
 }
 
+// Widget getters return their values asynchronously through callbacks.
 export interface Widget {
-  bind(event: string, callback: () => void): void;
-  unbind(event: string, callback: () => void): void;
-  load(url: string, options?: WidgetLoadOptions): void;
-  play(): void;
-  pause(): void;
-  next(): void;
-  prev(): void;
-  seekTo(position: number): void;
-  setVolume(volume: number): void;
+  bind(event: string, callback: (...args: unknown[]) => void): this;
+  unbind(event: string, callback: (...args: unknown[]) => void): this;
+  load(url: string, options?: WidgetLoadOptions): this;
+  play(): this;
+  pause(): this;
+  toggle(): this;
+  next(): this;
+  prev(): this;
+  skip(): this;
+  seekTo(position: number): this;
+  setVolume(volume: number): this;
+  getPosition(callback: (position: number) => void): this;
+  getDuration(callback: (duration: number) => void): this;
+  isPaused(callback: (paused: boolean) => void): this;
 }
 
 let widgetApiPromise: Promise<SCNamespace | null> | null = null;
@@ -80,4 +86,6 @@ export const WidgetEvents = {
   PAUSE: "pause",
   FINISH: "finish",
   ERROR: "error",
+  PLAY_PROGRESS: "playProgress",
+  SEEK: "seek",
 } as const;
