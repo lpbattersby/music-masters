@@ -23,7 +23,7 @@
     "@emotion/styled": "^11.14.1",
     "@libsql/client": "^0.18.0",
     "@mui/icons-material": "^9.5.0",
-    "@mui/material": "^9.5.0",
+    "@mui/material": "^9.6.0",
     "bcrypt": "^6.0.0",
     "drizzle-orm": "^0.45.4",
     "drizzle-zod": "^0.8.3",
