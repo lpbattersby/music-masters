@@ -70,6 +70,7 @@ export type FormState =
         groupId?: string[];
         songUrl?: string[];
         roundId?: string[];
+        submissionIds?: string[];
       };
       message?: string;
     }
@@ -137,3 +138,12 @@ export const SubmitSongFormSchema = z.object({
 });
 
 export type SubmitSongInput = z.infer<typeof SubmitSongFormSchema>;
+
+export const SaveRankingFormSchema = z.object({
+  roundId: z.uuid({ error: "A valid round is required." }),
+  submissionIds: z
+    .array(z.uuid({ error: "A valid submission is required." }))
+    .min(1, { error: "Select at least one song to rank." }),
+});
+
+export type SaveRankingInput = z.infer<typeof SaveRankingFormSchema>;

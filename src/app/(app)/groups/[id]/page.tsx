@@ -5,6 +5,7 @@ import {
   getSongSubmissionByRoundAndUser,
   getSubmissionsByRoundId,
 } from "@/app/lib/submissions";
+import { getRankingByRoundAndUser } from "@/app/lib/rankings";
 import GroupInfo from "./group-info";
 import Link from "next/link";
 import Paper from "@mui/material/Paper";
@@ -18,6 +19,7 @@ import DialogButton from "@/app/dialog/dialog-button";
 import CreateRoundForm from "./round-form";
 import SongSubmissionForm from "./song-submission-form";
 import SongPlaylist from "./song-playlist";
+import { VotingSection } from "./vote-playlist";
 import { RoundState, getRoundState } from "@/app/lib/helpers";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
@@ -49,6 +51,31 @@ export default async function GroupPage({
     (roundState === RoundState.Voting || roundState === RoundState.Finished)
       ? await getSubmissionsByRoundId(latestRound.roundId)
       : [];
+
+  const isVotingMember =
+    roundState === RoundState.Voting && isMember && !!latestRound;
+  const ownSubmission =
+    isVotingMember && latestRound
+      ? await getSongSubmissionByRoundAndUser(latestRound.roundId, user.userId)
+      : undefined;
+  const eligibleSubmissions = isVotingMember
+    ? submissions.filter(
+        (submission) => submission.submissionId !== ownSubmission?.submissionId,
+      )
+    : [];
+  const savedRanking =
+    isVotingMember && latestRound
+      ? await getRankingByRoundAndUser(latestRound.roundId, user.userId)
+      : [];
+  const canVote = isVotingMember && eligibleSubmissions.length > 0;
+  const eligibleIds = new Set(
+    eligibleSubmissions.map((submission) => submission.submissionId),
+  );
+  const savedRankingSet = new Set(savedRanking);
+  const initialOrder = [
+    ...savedRanking.filter((id) => eligibleIds.has(id)),
+    ...[...eligibleIds].filter((id) => !savedRankingSet.has(id)),
+  ];
 
   return (
     <main className="app-content flex flex-col gap-6">
@@ -111,7 +138,7 @@ export default async function GroupPage({
               />
             </DialogButton>
           )}
-          {roundState === RoundState.Voting && latestRound && (
+          {roundState === RoundState.Voting && latestRound && !isMember && (
             <Button variant="contained" color="info" sx={{ width: "100%" }}>
               Vote{" "}
               <Typography
@@ -131,7 +158,16 @@ export default async function GroupPage({
             </Button>
           )}
         </Stack>
-        {submissions.length > 0 && (
+        {canVote && latestRound && (
+          <VotingSection
+            roundId={latestRound.roundId}
+            songs={submissions}
+            initialOrder={initialOrder}
+            deadlineRelative={formatRelativeTime(latestRound.votingDeadline)}
+            deadlineDate={formatDeadlineDate(latestRound.votingDeadline)}
+          />
+        )}
+        {!canVote && submissions.length > 0 && (
           <>
             <Divider sx={{ my: 3 }} />
             <SongPlaylist

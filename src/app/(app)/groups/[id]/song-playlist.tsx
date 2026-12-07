@@ -14,6 +14,7 @@ import type { SongWithSubmitter } from "@/app/lib/submissions";
 import { WidgetEvents } from "./soundcloud-widget";
 import { useSoundCloudWidget } from "./use-soundcloud-widget";
 import { PlaylistTrack } from "./playlist-track";
+import { SortablePlaylistTrack } from "./sortable-playlist-track";
 import { PlaylistControls } from "./playlist-controls";
 import { PlaylistSeekBar } from "./playlist-seek-bar";
 
@@ -42,6 +43,7 @@ const getCurrentPosition = (event: unknown): number | null => {
 interface Props {
   songs: SongWithSubmitter[];
   revealNames: boolean;
+  ranking?: { order: string[] } | null;
   loading?: boolean;
   error?: string | null;
 }
@@ -49,6 +51,7 @@ interface Props {
 export default function SongPlaylist({
   songs,
   revealNames,
+  ranking,
   loading,
   error,
 }: Props) {
@@ -201,9 +204,13 @@ export default function SongPlaylist({
     );
 
     return () => {
-      Object.entries(handlers).forEach(([event, handler]) =>
-        widget.unbind(event, handler),
-      );
+      Object.entries(handlers).forEach(([event, handler]) => {
+        try {
+          widget.unbind(event, handler);
+        } catch (error) {
+          console.error("Error unbinding SoundCloud widget events:", error);
+        }
+      });
     };
   }, [songs.length, isReady, widgetRef]);
 
@@ -222,7 +229,6 @@ export default function SongPlaylist({
     if (!widgetRef.current) return;
     if (currentIndex === null) {
       playIndex(0);
-    } else if (!trackLoadedRef.current) {
     } else {
       try {
         widgetRef.current.play();
@@ -330,17 +336,41 @@ export default function SongPlaylist({
             {songs.length} songs
           </Typography>
           <List dense sx={{ mt: 2, p: 0 }}>
-            {songs.map((song, index) => (
-              <PlaylistTrack
-                key={song.submissionId}
-                song={song}
-                index={index}
-                isCurrent={currentIndex === index}
-                isPlaying={isPlaying}
-                onPlay={handleRowPlay}
-                revealNames={revealNames}
-              />
-            ))}
+            {(ranking ? ranking.order : songs).map((idOrSong, displayIndex) => {
+              const song =
+                typeof idOrSong === "string"
+                  ? songs.find((item) => item.submissionId === idOrSong)
+                  : idOrSong;
+              if (!song) return null;
+              const stableIndex = songs.findIndex(
+                (item) => item.submissionId === song.submissionId,
+              );
+              if (ranking) {
+                return (
+                  <SortablePlaylistTrack
+                    key={song.submissionId}
+                    song={song}
+                    rank={displayIndex + 1}
+                    index={stableIndex}
+                    isCurrent={currentIndex === stableIndex}
+                    isPlaying={isPlaying}
+                    onPlay={handleRowPlay}
+                    revealNames={revealNames}
+                  />
+                );
+              }
+              return (
+                <PlaylistTrack
+                  key={song.submissionId}
+                  song={song}
+                  index={stableIndex}
+                  isCurrent={currentIndex === stableIndex}
+                  isPlaying={isPlaying}
+                  onPlay={handleRowPlay}
+                  revealNames={revealNames}
+                />
+              );
+            })}
           </List>
           <Divider sx={{ my: 2 }} />
           <PlaylistSeekBar

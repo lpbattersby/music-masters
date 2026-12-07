@@ -115,6 +115,34 @@ export const songSubmissions = sqliteTable(
   ],
 );
 
+export const songRankings = sqliteTable(
+  "song_rankings",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.userId),
+    roundId: text("round_id")
+      .notNull()
+      .references(() => rounds.roundId),
+    submissionId: text("submission_id")
+      .notNull()
+      .references(() => songSubmissions.submissionId),
+    rank: integer("rank").notNull(),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.roundId, table.rank] }),
+    unique("song_rankings_user_round_submission_unique").on(
+      table.userId,
+      table.roundId,
+      table.submissionId,
+    ),
+    check("song_rankings_rank_positive", sql`${table.rank} > 0`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 
@@ -129,3 +157,6 @@ export type NewRound = typeof rounds.$inferInsert;
 
 export type SongSubmission = typeof songSubmissions.$inferSelect;
 export type NewSongSubmission = typeof songSubmissions.$inferInsert;
+
+export type SongRanking = typeof songRankings.$inferSelect;
+export type NewSongRanking = typeof songRankings.$inferInsert;
