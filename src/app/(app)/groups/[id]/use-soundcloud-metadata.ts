@@ -19,6 +19,21 @@ export interface MetadataResult {
   loading: boolean;
 }
 
+export function formatTrackTitle(
+  metadata: Pick<MetadataResult, "title" | "artistName">,
+  fallback: string,
+): string {
+  const rawTitle = metadata.title || fallback;
+  const artistSuffix = metadata.artistName
+    ? ` by ${metadata.artistName}`
+    : null;
+  return metadata.title &&
+    artistSuffix &&
+    rawTitle.toLowerCase().endsWith(artistSuffix.toLowerCase())
+    ? rawTitle.slice(0, -artistSuffix.length).trimEnd()
+    : rawTitle;
+}
+
 const metadataCache = new Map<string, MetadataResult>();
 
 export function useSoundCloudMetadata(songUrl: string): MetadataResult {

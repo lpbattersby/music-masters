@@ -80,5 +80,5 @@ Voting is a mode toggle on the existing playlist, not a separate page:
 - **dnd-kit + React 19**: versions are already pinned; verify `useSortable`/`DndContext` behave under React 19 during implementation. If issues arise, adjust sensor activation constraints.
 - **Playback vs reorder**: confirm the shared iframe/`currentIndex` logic is index-stable; if next/prev misbehaves after reorder, key navigation to a stable ordering rather than visual order.
 - **Choice policy** (who picks the next round) remains undecided per AGENTS.md — out of scope; ranking persistence is forward-compatible with any policy.
-- **Tie-breaking / weighted scoring / results screen**: out of scope (not requested); this plan only persists rankings.
+- **Tie-breaking / weighted scoring / results screen**: out of scope here; rankings persistence is what this plan covers. Results scoring was later implemented separately in `results-next-round.md` using Borda points derived from these stored ranks.
 - **Whether a submitter sees their own song at all**: excluded from ranking per the decision; recommend hiding it from the ranking list entirely to avoid confusion (confirm during implementation).

@@ -24,6 +24,8 @@ import { RoundState, getRoundState } from "@/app/lib/helpers";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Divider from "@mui/material/Divider";
+import JoinButton from "./join-button";
+import InviteButton from "./invite-button";
 
 export default async function GroupPage({
   params,
@@ -79,12 +81,18 @@ export default async function GroupPage({
 
   return (
     <main className="app-content flex flex-col gap-6">
-      <Link
-        href="/dashboard"
-        className="inline-block text-blue hover:underline"
+      <Stack
+        direction="row"
+        sx={{ alignItems: "center", justifyContent: "space-between" }}
       >
-        <ArrowBack /> Home
-      </Link>
+        <Link
+          href="/dashboard"
+          className="inline-block text-blue hover:underline"
+        >
+          <ArrowBack /> Home
+        </Link>
+        {isMember ? <InviteButton /> : <JoinButton groupId={id} />}
+      </Stack>
       <GroupInfo group={group} isMember={isMember} />
       <Paper
         component="section"
@@ -152,8 +160,13 @@ export default async function GroupPage({
               </Typography>
             </Button>
           )}
-          {roundState === RoundState.Finished && (
-            <Button variant="contained" sx={{ width: "100%" }}>
+          {roundState === RoundState.Finished && latestRound && (
+            <Button
+              component="a"
+              href={`/groups/${id}/rounds/${latestRound.roundId}`}
+              variant="contained"
+              sx={{ width: "100%" }}
+            >
               See Results
             </Button>
           )}
@@ -208,9 +221,18 @@ export default async function GroupPage({
           Past Rounds
         </Typography>
         <List dense sx={{ mt: 2 }}>
-          {rounds.map((round) => (
+          {rounds.slice(1).map((round) => (
             <ListItem key={round.roundId} disableGutters>
-              <ListItemText primary={round.name} />
+              <ListItemText
+                primary={
+                  <Link
+                    href={`/groups/${id}/rounds/${round.roundId}`}
+                    className="text-blue hover:underline"
+                  >
+                    {round.name}
+                  </Link>
+                }
+              />
             </ListItem>
           ))}
         </List>

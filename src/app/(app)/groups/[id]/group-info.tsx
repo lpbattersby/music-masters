@@ -1,12 +1,9 @@
 import type { Group } from "@/app/lib/schema";
-import InviteButton from "./invite-button";
-import JoinButton from "./join-button";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
 
 export default function GroupInfo({
   group,
-  isMember,
 }: {
   group: Group;
   isMember: boolean;
@@ -29,7 +26,6 @@ export default function GroupInfo({
           {group.description}
         </Typography>
       </div>
-      {isMember ? <InviteButton /> : <JoinButton groupId={group.groupId} />}
     </Box>
   );
 }

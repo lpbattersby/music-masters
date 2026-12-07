@@ -2,11 +2,16 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { createRoundAction } from "./rounds";
 import { getCurrentUser } from "@/app/lib/auth/dal";
 import { getGroupById } from "@/app/lib/groups";
-import { createRound } from "@/app/lib/rounds";
+import { createRound, getRoundsByGroupId } from "@/app/lib/rounds";
+import { getRoundChooser } from "@/app/lib/rankings";
 
 vi.mock("@/app/lib/auth/dal", () => ({ getCurrentUser: vi.fn() }));
 vi.mock("@/app/lib/groups", () => ({ getGroupById: vi.fn() }));
-vi.mock("@/app/lib/rounds", () => ({ createRound: vi.fn() }));
+vi.mock("@/app/lib/rankings", () => ({ getRoundChooser: vi.fn() }));
+vi.mock("@/app/lib/rounds", () => ({
+  createRound: vi.fn(),
+  getRoundsByGroupId: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`redirect:${path}`);
@@ -49,6 +54,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(getCurrentUser).mockResolvedValue(user);
   vi.mocked(getGroupById).mockResolvedValue(group);
+  vi.mocked(getRoundsByGroupId).mockResolvedValue([]);
+  vi.mocked(getRoundChooser).mockResolvedValue("chooser");
   vi.mocked(createRound).mockResolvedValue({
     ...input,
     roundId: "round-1",
@@ -86,6 +93,57 @@ it.each(["missing", "not-owner"])("rejects a %s group", async (kind) => {
   await expect(createRoundAction(undefined, form())).rejects.toThrow(
     "not-found",
   );
+  expect(createRound).not.toHaveBeenCalled();
+});
+
+const latestRound = {
+  roundId: "round-9",
+  groupId: group.groupId,
+  name: "Round nine",
+  description: "Finished round",
+  roundNumber: 9,
+  submissionDeadline: "2000-01-01",
+  votingDeadline: "2000-01-03",
+  createdAt: "today",
+};
+
+it("lets the chooser of a finished latest round create the next round", async () => {
+  vi.mocked(getRoundsByGroupId).mockResolvedValue([latestRound]);
+  vi.mocked(getRoundChooser).mockResolvedValue(user.userId);
+
+  await expect(createRoundAction(undefined, form())).rejects.toThrow(
+    `redirect:/groups/${group.groupId}`,
+  );
+  expect(getRoundChooser).toHaveBeenCalledWith(
+    group.groupId,
+    latestRound.roundId,
+  );
+  expect(createRound).toHaveBeenCalledWith(input);
+});
+
+it("rejects a non-chooser when the latest round is finished", async () => {
+  vi.mocked(getRoundsByGroupId).mockResolvedValue([latestRound]);
+  vi.mocked(getRoundChooser).mockResolvedValue("someone-else");
+
+  await expect(createRoundAction(undefined, form())).rejects.toThrow(
+    "not-found",
+  );
+  expect(createRound).not.toHaveBeenCalled();
+});
+
+it("rejects creation while the latest round is unfinished", async () => {
+  vi.mocked(getRoundsByGroupId).mockResolvedValue([
+    {
+      ...latestRound,
+      submissionDeadline: "2099-01-01",
+      votingDeadline: "2099-01-03",
+    },
+  ]);
+
+  await expect(createRoundAction(undefined, form())).rejects.toThrow(
+    "not-found",
+  );
+  expect(getRoundChooser).not.toHaveBeenCalled();
   expect(createRound).not.toHaveBeenCalled();
 });
 

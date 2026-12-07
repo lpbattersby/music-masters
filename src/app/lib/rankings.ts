@@ -1,6 +1,111 @@
 import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "@/app/lib/db";
-import { songRankings } from "@/app/lib/schema";
+import { getGroupById } from "@/app/lib/groups";
+import { songRankings, songSubmissions, users } from "@/app/lib/schema";
+
+export interface RoundResult {
+  submissionId: string;
+  songUrl: string;
+  userId: string;
+  displayName: string;
+  points: number;
+  voteCount: number;
+}
+
+export interface SubmissionVote {
+  userId: string;
+  displayName: string;
+  rank: number;
+}
+
+export async function getResultsByRoundId(
+  roundId: string,
+): Promise<RoundResult[]> {
+  const db = await getDb();
+  const submissions = await db
+    .select({
+      submissionId: songSubmissions.submissionId,
+      songUrl: songSubmissions.songUrl,
+      userId: songSubmissions.userId,
+      displayName: users.displayName,
+    })
+    .from(songSubmissions)
+    .innerJoin(users, eq(songSubmissions.userId, users.userId))
+    .where(eq(songSubmissions.roundId, roundId));
+
+  const votesBySubmission = await getVotesByRoundId(roundId);
+  const rankedCountByUser = new Map<string, number>();
+  for (const votes of votesBySubmission.values()) {
+    for (const vote of votes) {
+      rankedCountByUser.set(
+        vote.userId,
+        (rankedCountByUser.get(vote.userId) ?? 0) + 1,
+      );
+    }
+  }
+
+  const results = submissions.map((submission) => {
+    const votes = votesBySubmission.get(submission.submissionId) ?? [];
+    const points = votes.reduce(
+      (total, vote) =>
+        total + (rankedCountByUser.get(vote.userId) ?? 0) - vote.rank + 1,
+      0,
+    );
+    return { ...submission, points, voteCount: votes.length };
+  });
+
+  return results.sort(
+    (a, b) =>
+      b.points - a.points ||
+      b.voteCount - a.voteCount ||
+      a.submissionId.localeCompare(b.submissionId),
+  );
+}
+
+export async function getVotesByRoundId(
+  roundId: string,
+): Promise<Map<string, SubmissionVote[]>> {
+  const db = await getDb();
+  const rows = await db
+    .select({
+      submissionId: songRankings.submissionId,
+      userId: songRankings.userId,
+      displayName: users.displayName,
+      rank: songRankings.rank,
+    })
+    .from(songRankings)
+    .innerJoin(users, eq(songRankings.userId, users.userId))
+    .where(eq(songRankings.roundId, roundId))
+    .orderBy(asc(songRankings.submissionId), asc(songRankings.rank));
+
+  const votes = new Map<string, SubmissionVote[]>();
+  for (const row of rows) {
+    const submissionVotes = votes.get(row.submissionId) ?? [];
+    submissionVotes.push({
+      userId: row.userId,
+      displayName: row.displayName,
+      rank: row.rank,
+    });
+    votes.set(row.submissionId, submissionVotes);
+  }
+
+  return votes;
+}
+
+export async function getRoundChooser(
+  groupId: string,
+  roundId: string,
+): Promise<string> {
+  const results = await getResultsByRoundId(roundId);
+  const winner = results.find((result) => result.voteCount > 0);
+
+  if (winner) {
+    return winner.userId;
+  }
+
+  const group = await getGroupById(groupId);
+  return group?.createdBy ?? "";
+}
 
 export async function getRankingByRoundAndUser(
   roundId: string,

@@ -3,7 +3,10 @@
 import { Avatar, IconButton, ListItem, Stack, Typography } from "@mui/material";
 import { Pause, PlayArrow, MusicNote } from "@mui/icons-material";
 import type { SongWithSubmitter } from "@/app/lib/submissions";
-import { useSoundCloudMetadata } from "./use-soundcloud-metadata";
+import {
+  formatTrackTitle,
+  useSoundCloudMetadata,
+} from "./use-soundcloud-metadata";
 
 interface Props {
   song: SongWithSubmitter;
@@ -24,16 +27,7 @@ export function PlaylistTrack({
 }: Props) {
   const metadata = useSoundCloudMetadata(song.songUrl);
   const displayName = revealNames ? song.displayName : null;
-  const rawTitle = metadata.title || song.songUrl;
-  const artistSuffix = metadata.artistName
-    ? ` by ${metadata.artistName}`
-    : null;
-  const title =
-    metadata.title &&
-    artistSuffix &&
-    rawTitle.toLowerCase().endsWith(artistSuffix.toLowerCase())
-      ? rawTitle.slice(0, -artistSuffix.length).trimEnd()
-      : rawTitle;
+  const title = formatTrackTitle(metadata, song.songUrl);
 
   return (
     <ListItem sx={{ p: 0 }}>
