@@ -3,7 +3,7 @@
 import { submitSongAction } from "@/app/actions/submissions";
 import GeneratedForm, { type GeneratedField } from "@/app/form/generated-form";
 import { useEffect, useState } from "react";
-import SoundCloudPlayer from "@/app/ump/ump";
+import SoundCloudPlayer from "@/app/soundcloud/player";
 
 const DEBOUNCE_MS = 500;
 

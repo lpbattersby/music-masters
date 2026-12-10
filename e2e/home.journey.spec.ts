@@ -1,5 +1,5 @@
 import { expect, test } from "@/test/fixtures";
-import { expectNoA11yViolations } from "@/test/e2e-helpers";
+import { expectNoA11yViolations } from "./helpers";
 
 test.describe("landing page", () => {
   test("shows the login and sign up calls to action", async ({ page }) => {

@@ -24,7 +24,7 @@ import Stack from "@mui/material/Stack";
 import type { SongWithSubmitter } from "@/app/lib/submissions";
 import type { FormState } from "@/app/lib/form-schemas";
 import { saveRankingAction } from "@/app/actions/rankings";
-import DeadlineCaption from "./deadline-caption";
+import DeadlineCaption from "../deadline-caption";
 import SongPlaylist from "./song-playlist";
 
 interface Props {

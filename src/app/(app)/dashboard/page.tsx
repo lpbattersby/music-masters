@@ -1,7 +1,7 @@
 import { getGroupsByUserId } from "@/app/lib/groups";
 import { getCurrentUser } from "@/app/lib/auth/dal";
 import GroupList from "./group-list";
-import MMFab from "@/app/fab/fab";
+import MMFab from "@/app/components/fab";
 import CreateGroupForm from "@/app/(app)/dashboard/group-form";
 import Typography from "@mui/material/Typography";
 import { getLatestRoundsByGroupIds } from "@/app/lib/rounds";

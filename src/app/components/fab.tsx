@@ -5,7 +5,7 @@ import Fab from "@mui/material/Fab";
 import Button from "@mui/material/Button";
 import { Add, LibraryMusicOutlined, History } from "@mui/icons-material";
 import Link from "next/link";
-import MMDialog from "../dialog/dialog";
+import MMDialog from "./dialog";
 
 const SAFE_AREA_BOTTOM = "env(safe-area-inset-bottom, 0px)";
 

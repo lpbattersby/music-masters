@@ -12,8 +12,8 @@ import type { RoundResult, SubmissionVote } from "@/app/lib/rankings";
 import {
   cleanTrackTitle,
   useSoundCloudMetadata,
-} from "../../use-soundcloud-metadata";
-import { TrackMeta } from "../../track-meta";
+} from "@/app/soundcloud/use-metadata";
+import { TrackMeta } from "@/app/soundcloud/track-meta";
 
 const ordinal = (rank: number): string => {
   const remainder = rank % 100;

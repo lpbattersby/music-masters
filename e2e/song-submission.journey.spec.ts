@@ -6,7 +6,7 @@ import {
   createTestGroups,
   createTestRounds,
 } from "@/test/fixtures";
-import { loginAs } from "@/test/e2e-helpers";
+import { loginAs } from "./helpers";
 
 test.describe("song submission journey", () => {
   test("a user can submit a song and see it reflected", async ({ page }) => {

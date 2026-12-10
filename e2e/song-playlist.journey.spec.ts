@@ -8,7 +8,7 @@ import {
   createTestGroups,
   dateOffset,
 } from "@/test/fixtures";
-import { loginAs } from "@/test/e2e-helpers";
+import { loginAs } from "./helpers";
 
 declare global {
   interface Window {

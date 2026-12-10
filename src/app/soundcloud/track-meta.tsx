@@ -3,7 +3,7 @@
 import { Avatar, Stack, Typography } from "@mui/material";
 import type { StackProps } from "@mui/material";
 import { MusicNote } from "@mui/icons-material";
-import type { MetadataResult } from "./use-soundcloud-metadata";
+import type { MetadataResult } from "./use-metadata";
 
 interface Props {
   metadata: MetadataResult;

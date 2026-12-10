@@ -9,7 +9,7 @@ import {
   createTestGroups,
   dateOffset,
 } from "@/test/fixtures";
-import { loginAs, logout } from "@/test/e2e-helpers";
+import { loginAs, logout } from "./helpers";
 
 test.describe("round results journey", () => {
   test("members can view results and the eligible chooser can create the next round", async ({

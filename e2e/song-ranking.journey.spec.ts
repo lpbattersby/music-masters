@@ -8,7 +8,7 @@ import {
   createTestGroups,
   dateOffset,
 } from "@/test/fixtures";
-import { loginAs } from "@/test/e2e-helpers";
+import { loginAs } from "./helpers";
 
 test.describe("song ranking journey", () => {
   test("a member can rank a round during voting", async ({ page }) => {

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Widget } from "./soundcloud-widget";
-import { loadWidgetApi, createWidget } from "./soundcloud-widget";
+import type { Widget } from "./widget-api";
+import { loadWidgetApi, createWidget } from "./widget-api";
 
 const SOUNDCLOUD_PLAYER_BASE = "https://w.soundcloud.com/player/";
 

@@ -10,8 +10,8 @@ import {
   Divider,
 } from "@mui/material";
 import type { SongWithSubmitter } from "@/app/lib/submissions";
-import { WidgetEvents } from "./soundcloud-widget";
-import { useSoundCloudWidget } from "./use-soundcloud-widget";
+import { WidgetEvents } from "@/app/soundcloud/widget-api";
+import { useSoundCloudWidget } from "@/app/soundcloud/use-widget";
 import { PlaylistTrack } from "./playlist-track";
 import { SortablePlaylistTrack } from "./sortable-playlist-track";
 import { PlaylistControls } from "./playlist-controls";

@@ -59,7 +59,7 @@ const widgetApiMock = vi.hoisted(() => {
   };
 });
 
-vi.mock("./soundcloud-widget", () => ({
+vi.mock("@/app/soundcloud/widget-api", () => ({
   loadWidgetApi: widgetApiMock.loadWidgetApi,
   createWidget: widgetApiMock.createWidget,
   WidgetEvents: {

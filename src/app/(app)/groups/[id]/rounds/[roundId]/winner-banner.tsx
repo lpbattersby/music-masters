@@ -7,7 +7,7 @@ import { EmojiEvents } from "@mui/icons-material";
 import {
   cleanTrackTitle,
   useSoundCloudMetadata,
-} from "../../use-soundcloud-metadata";
+} from "@/app/soundcloud/use-metadata";
 
 interface Props {
   displayName: string;

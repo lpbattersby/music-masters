@@ -2,7 +2,7 @@
 
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/app/lib/auth/dal";
-import { getRoundState, RoundState } from "@/app/lib/helpers";
+import { getRoundState, RoundState } from "@/app/lib/round-state";
 import { getRoundForUser } from "@/app/lib/rounds";
 import {
   getSongSubmissionByRoundAndUser,

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
-import { useSoundCloudWidget } from "./use-soundcloud-widget";
+import { useSoundCloudWidget } from "./use-widget";
 
 const widgetApiMock = vi.hoisted(() => {
   const createWidget = vi.fn();
@@ -11,7 +11,7 @@ const widgetApiMock = vi.hoisted(() => {
   };
 });
 
-vi.mock("./soundcloud-widget", () => ({
+vi.mock("./widget-api", () => ({
   loadWidgetApi: widgetApiMock.loadWidgetApi,
   createWidget: widgetApiMock.createWidget,
   WidgetEvents: {

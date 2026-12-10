@@ -6,7 +6,7 @@ import {
   createTestGroups,
   dateOffset,
 } from "@/test/fixtures";
-import { loginAs, logout, expectNoA11yViolations } from "@/test/e2e-helpers";
+import { loginAs, logout, expectNoA11yViolations } from "./helpers";
 
 test.describe("create group journey", () => {
   test("a visitor can create a group and get redirected to the group page", async ({

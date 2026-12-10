@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { getRoundState, RoundState } from "./helpers";
+import { getRoundState, RoundState } from "./round-state";
 
 const round = {
   roundId: "round-1",

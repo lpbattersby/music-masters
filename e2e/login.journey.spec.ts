@@ -1,5 +1,5 @@
 import { expect, test, createTestUsers, testUser } from "@/test/fixtures";
-import { loginAs, expectNoA11yViolations } from "@/test/e2e-helpers";
+import { loginAs, expectNoA11yViolations } from "./helpers";
 
 test.describe("login journey", () => {
   test("a visitor can login and land on the dashboard", async ({ page }) => {

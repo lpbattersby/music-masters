@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/app/lib/auth/dal";
 import { createRound, getLatestRoundByGroupId } from "@/app/lib/rounds";
 import { getGroupById } from "@/app/lib/groups";
 import { getRoundChooser } from "@/app/lib/rankings";
-import { RoundState, getRoundState } from "@/app/lib/helpers";
+import { RoundState, getRoundState } from "@/app/lib/round-state";
 import { type FormState, CreateRoundFormSchema } from "@/app/lib/form-schemas";
 import { notFound, redirect } from "next/navigation";
 

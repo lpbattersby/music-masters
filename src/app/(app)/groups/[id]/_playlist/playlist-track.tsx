@@ -6,8 +6,8 @@ import type { SongWithSubmitter } from "@/app/lib/submissions";
 import {
   cleanTrackTitle,
   useSoundCloudMetadata,
-} from "./use-soundcloud-metadata";
-import { TrackMeta } from "./track-meta";
+} from "@/app/soundcloud/use-metadata";
+import { TrackMeta } from "@/app/soundcloud/track-meta";
 
 interface Props {
   song: SongWithSubmitter;
