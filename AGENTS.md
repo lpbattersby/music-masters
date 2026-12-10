@@ -44,8 +44,9 @@ Music Masters is a Next.js App Router app using React, MUI, Drizzle with SQLite/
 
 ## Workflow
 
-- For substantial multi-file or architectural work, create a concise plan in `.opencode/plans/` before extensive exploration. Include objective, requirements, existing architecture, steps, acceptance criteria, tests, and risks/unresolved decisions.
-- Update plans with verified findings as work progresses. Read the plan before implementation and record actual test results. Skip plans for trivial changes.
+- For substantial multi-file or architectural work, write a concise plan to a temporary `.md` file (e.g. `$TMPDIR/music-masters-plan.md`) before extensive exploration. Do not persist plan files in the repository; delete the file when the work is done. Include objective, requirements, existing architecture, steps, acceptance criteria, tests, and risks/unresolved decisions.
+- Update the plan with verified findings as work progresses. Read the plan before implementation and record actual test results. Skip plans for trivial changes.
+- Write the plan so it survives context loss: exact file paths, decisions with rationale, and next steps, so a resumed or fresh session can continue without re-exploring. Keep it terse; a bloated plan costs as much context as it saves.
 - Planning-only requests must not modify application source code. Do not commit unless explicitly approved.
 
 ## Commands
