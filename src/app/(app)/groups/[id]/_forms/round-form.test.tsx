@@ -15,7 +15,6 @@ it("submits the group ID with the visible form fields", async () => {
       group={{
         groupId: TEST_GROUP_ID,
         name: "Music",
-        description: "Our music",
         createdBy: "owner",
         submissionWindowDays: 2,
         votingWindowDays: 3,

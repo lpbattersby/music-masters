@@ -29,7 +29,6 @@ export const groups = sqliteTable(
       .primaryKey()
       .$default(() => uuidv4()),
     name: text("name").notNull(),
-    description: text("description").notNull(),
     submissionWindowDays: integer("submission_window_days").notNull(),
     votingWindowDays: integer("voting_window_days").notNull(),
     createdAt: text("created_at")

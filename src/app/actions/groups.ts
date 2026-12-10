@@ -16,7 +16,6 @@ export async function createGroupAction(
 ) {
   const validatedFields = CreateGroupFormSchema.safeParse({
     name: formData.get("name"),
-    description: formData.get("description"),
     submissionWindowDays: formData.get("submissionWindowDays"),
     votingWindowDays: formData.get("votingWindowDays"),
   });

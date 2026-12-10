@@ -40,12 +40,6 @@ test.describe("create group journey", () => {
 
     await expectNoA11yViolations(page);
 
-    await page.getByLabel("Description").fill("To");
-    await page.getByRole("button", { name: "Confirm" }).click();
-    await expect(
-      page.getByText("Description must be at least 3 characters long"),
-    ).toBeVisible();
-
     await page.getByLabel("Name", { exact: true }).fill("a");
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(
@@ -64,7 +58,6 @@ test.describe("create group journey", () => {
       page.getByText("Voting window must be at least 1 day."),
     ).toBeVisible();
 
-    await page.getByLabel("Description").fill("Valid description");
     await page.getByLabel("Name", { exact: true }).fill("Valid Group Name");
     await page.getByLabel("Submission window").fill("1");
     await page.getByLabel("Voting window").fill("1");
@@ -114,7 +107,6 @@ test.describe("view group journey", () => {
     await page.getByRole("link", { name: group.name }).click();
     await expect(page).toHaveURL(`/groups/${group.groupId}`);
     await expect(page.getByRole("main")).toContainText(`${group.name}`);
-    await expect(page.getByRole("main")).toContainText(`${group.description}`);
   });
 });
 

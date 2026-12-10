@@ -22,7 +22,6 @@ beforeAll(async () => {
   await db.insert(schema.groups).values({
     groupId: "group-1",
     name: "Music",
-    description: "Our music",
     createdBy: "owner",
     submissionWindowDays: 2,
     votingWindowDays: 3,

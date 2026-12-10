@@ -23,7 +23,6 @@ beforeAll(async () => {
     ["group-a", "group-b"].map((groupId) => ({
       groupId,
       name: groupId,
-      description: "Music",
       createdBy: "owner",
       submissionWindowDays: 2,
       votingWindowDays: 3,
@@ -56,7 +55,6 @@ it("returns only the latest round for each requested group", async () => {
     groupIds.map((groupId) => ({
       groupId,
       name: groupId,
-      description: "Music",
       createdBy: "owner",
       submissionWindowDays: 2,
       votingWindowDays: 3,
@@ -150,7 +148,6 @@ describe("getLatestRoundByGroupId", () => {
     await db.insert(schema.groups).values({
       groupId: "latest-c",
       name: "latest-c",
-      description: "Music",
       createdBy: "owner",
       submissionWindowDays: 2,
       votingWindowDays: 3,

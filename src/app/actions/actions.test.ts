@@ -135,7 +135,6 @@ describe("authentication actions", () => {
 describe("group actions", () => {
   const input = {
     name: "Music",
-    description: "Our music",
     submissionWindowDays: "2",
     votingWindowDays: "3",
   };

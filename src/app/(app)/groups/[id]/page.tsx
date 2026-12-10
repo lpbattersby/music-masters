@@ -143,7 +143,7 @@ async function GroupPageContent({
         </Link>
         {isMember ? <InviteButton /> : <JoinButton groupId={id} />}
       </Stack>
-      <GroupInfo group={group} />
+      <GroupInfo group={group} members={members} />
       <Paper
         component="section"
         aria-labelledby="current-round-title"
@@ -156,7 +156,7 @@ async function GroupPageContent({
               color="text.secondary"
               sx={{ display: "block" }}
             >
-              Round {latestRound.roundNumber}
+              Current Round
             </Typography>
             <Typography variant="h3" component="h2" id="current-round-title">
               {latestRound.name}
@@ -249,13 +249,6 @@ async function GroupPageContent({
             </>
           )}
       </Paper>
-      <SectionPaper titleId="members-title" title="Members">
-        {members.map((member) => (
-          <ListItem key={member.userId} disableGutters>
-            <ListItemText primary={member.displayName} />
-          </ListItem>
-        ))}
-      </SectionPaper>
       <SectionPaper
         titleId="past-rounds-title"
         title="Past Rounds"

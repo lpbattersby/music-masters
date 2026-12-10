@@ -27,7 +27,6 @@ export const dateOffset = (days: number) => {
 
 export const testGroup = {
   name: "test-group",
-  description: "Test Group",
   submissionWindowDays: 2,
   votingWindowDays: 2,
 };

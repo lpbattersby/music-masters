@@ -26,7 +26,6 @@ const user = makeUser();
 const group = makeGroup({
   groupId: "2",
   name: "Music club",
-  description: "Our favourite tracks",
 });
 
 beforeEach(() => {
@@ -43,7 +42,7 @@ it("shows an empty dashboard instead of group links", async () => {
   expect(screen.getByRole("heading", { name: "No groups yet." })).toBeVisible();
 });
 
-it("shows members, invite and an enabled round control to the creator", async () => {
+it("shows member avatars, invite and an enabled round control to the creator", async () => {
   const { act } = await import("@testing-library/react");
   await act(async () => {
     render(<GroupPage params={Promise.resolve({ id: "2" })} />);
@@ -55,9 +54,6 @@ it("shows members, invite and an enabled round control to the creator", async ()
     await screen.findByRole("heading", { name: "No round yet.", level: 2 }),
   ).toBeVisible();
   expect(
-    await screen.findByRole("heading", { name: "Members", level: 2 }),
-  ).toBeVisible();
-  expect(
     await screen.findByRole("button", { name: "Copy invite link" }),
   ).toBeVisible();
   expect(
@@ -67,9 +63,9 @@ it("shows members, invite and an enabled round control to the creator", async ()
     await screen.findByRole("button", { name: "Create round" }),
   ).toBeEnabled();
   expect(
-    within(await screen.findByRole("region", { name: "Members" })).getByText(
-      "Alice",
-    ),
+    within(
+      await screen.findByRole("group", { name: "Members" }),
+    ).getByLabelText("Alice"),
   ).toBeVisible();
 });
 

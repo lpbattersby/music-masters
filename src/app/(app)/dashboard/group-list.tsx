@@ -72,11 +72,6 @@ export default function GroupList({
               <span className="vinyl-record -top-6 -right-3.5 size-55">
                 <span />
               </span>
-              <span
-                className={`relative z-1 mt-auto max-w-full rounded-sm text-[9px] font-bold tracking-[1.5px] uppercase [overflow-wrap:anywhere]`}
-              >
-                {group.description}
-              </span>
             </div>
             <CardContent
               sx={{

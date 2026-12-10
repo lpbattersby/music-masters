@@ -7,7 +7,6 @@ import InputAdornment from "@mui/material/InputAdornment";
 export default function CreateGroupForm() {
   const fields: GeneratedField[] = [
     { name: "name", label: "Name" },
-    { name: "description", label: "Description" },
     {
       name: "submissionWindowDays",
       id: "submissionWindow",

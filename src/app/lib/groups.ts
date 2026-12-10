@@ -4,7 +4,6 @@ import { groups, memberships, type Group } from "@/app/lib/schema";
 
 interface NewGroup {
   name: string;
-  description: string;
   submissionWindowDays: number;
   votingWindowDays: number;
   createdBy: string;

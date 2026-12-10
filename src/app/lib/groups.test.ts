@@ -16,7 +16,6 @@ describe("groups queries", () => {
     const [created_user] = await createTestUsers(1);
     const created = await createGroup({
       name: "new_group",
-      description: "test description",
       submissionWindowDays: 2,
       votingWindowDays: 2,
       createdBy: created_user.userId,
@@ -28,7 +27,6 @@ describe("groups queries", () => {
     const found = await getGroupById(created.groupId);
     expect(found).toMatchObject({
       name: "new_group",
-      description: "test description",
     });
   });
 
@@ -40,7 +38,6 @@ describe("groups queries", () => {
     const [member, outsider] = await createTestUsers(2);
     const created = await createGroup({
       name: "member_group",
-      description: "test description",
       submissionWindowDays: 2,
       votingWindowDays: 2,
       createdBy: member.userId,
@@ -66,7 +63,6 @@ describe("groups queries", () => {
     await expect(
       createGroup({
         name: "invalid_group",
-        description: "Invalid",
         submissionWindowDays: 0,
         votingWindowDays: 2,
         createdBy: created_user.userId,
@@ -75,7 +71,6 @@ describe("groups queries", () => {
     await expect(
       createGroup({
         name: "invalid_group_2",
-        description: "Invalid",
         submissionWindowDays: 2,
         votingWindowDays: 0,
         createdBy: created_user.userId,
@@ -87,7 +82,6 @@ describe("groups queries", () => {
     await expect(
       createGroup({
         name: "invalid_user_group",
-        description: "Invalid",
         submissionWindowDays: 2,
         votingWindowDays: 2,
         createdBy: "non-existent-id",

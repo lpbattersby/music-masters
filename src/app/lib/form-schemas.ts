@@ -37,10 +37,6 @@ export const SignupFormSchema = createInsertSchema(users, {
 export const CreateGroupFormSchema = createInsertSchema(groups, {
   name: (schema) =>
     schema.trim().min(2, { error: "Name must be at least 2 characters long." }),
-  description: (schema) =>
-    schema
-      .trim()
-      .min(3, { error: "Description must be at least 3 characters long." }),
   submissionWindowDays: z.coerce
     .number()
     .int()
@@ -53,7 +49,6 @@ export const CreateGroupFormSchema = createInsertSchema(groups, {
     .max(365, { error: "Voting window must be at most 365 days." }),
 }).pick({
   name: true,
-  description: true,
   submissionWindowDays: true,
   votingWindowDays: true,
 });

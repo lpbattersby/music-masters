@@ -4,6 +4,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { SongWithSubmitter } from "@/app/lib/submissions";
 import SongPlaylist from "./song-playlist";
+import { PlaylistPlayerProvider, PlaylistTransport } from "./playlist-player";
 import { mockSoundCloudOembed } from "@/test/soundcloud-oembed";
 
 mockSoundCloudOembed();
@@ -102,7 +103,12 @@ const songs: SongWithSubmitter[] = [
 const setupPlayer = () => {
   const mock = createMockWidget();
   widgetApiMock.createWidget.mockImplementation(() => mock);
-  const result = render(<SongPlaylist songs={songs} revealNames={true} />);
+  const result = render(
+    <PlaylistPlayerProvider songs={songs}>
+      <SongPlaylist songs={songs} revealNames={true} />
+      <PlaylistTransport />
+    </PlaylistPlayerProvider>,
+  );
   return { mock, ...result };
 };
 
@@ -206,7 +212,12 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
     // Suppress the initial READY that setupPlayer queues so the track
     // is never marked as loaded.
     widgetApiMock.createWidget.mockClear();
-    rerender(<SongPlaylist songs={songs} revealNames={true} />);
+    rerender(
+      <PlaylistPlayerProvider songs={songs}>
+        <SongPlaylist songs={songs} revealNames={true} />
+        <PlaylistTransport />
+      </PlaylistPlayerProvider>,
+    );
     // Re-arm the widget mock without the ready emission.
     widgetApiMock.createWidget.mockImplementation(() => mock);
 
@@ -394,7 +405,12 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
   });
 
   it("shows empty state when no songs", () => {
-    render(<SongPlaylist songs={[]} revealNames={true} />);
+    render(
+      <PlaylistPlayerProvider songs={[]}>
+        <SongPlaylist songs={[]} revealNames={true} />
+        <PlaylistTransport />
+      </PlaylistPlayerProvider>,
+    );
     expect(screen.getByText("No songs in the playlist yet.")).toBeTruthy();
   });
 });
