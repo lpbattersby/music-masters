@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { createGroup, getGroupById } from "@/app/lib/groups";
+import {
+  createGroup,
+  getGroupById,
+  getGroupWithMembership,
+} from "@/app/lib/groups";
+import { createMembership } from "@/app/lib/memberships";
 import { resetDb } from "@/test/helpers";
-import { createTestUsers } from "@/test/fixtures";
+import { createTestUsers, UUID_V4_REGEX } from "@/test/fixtures";
 
 describe("groups queries", () => {
   beforeEach(resetDb);
@@ -17,9 +22,7 @@ describe("groups queries", () => {
       createdBy: created_user.userId,
     });
 
-    expect(created.groupId).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-    );
+    expect(created.groupId).toMatch(UUID_V4_REGEX);
     expect(created.createdAt).toBeTruthy();
 
     const found = await getGroupById(created.groupId);
@@ -31,6 +34,31 @@ describe("groups queries", () => {
 
   it("returns undefined for a missing group", async () => {
     expect(await getGroupById("non-existent-id")).toBeUndefined();
+  });
+
+  it("reports membership state for a group", async () => {
+    const [member, outsider] = await createTestUsers(2);
+    const created = await createGroup({
+      name: "member_group",
+      description: "test description",
+      submissionWindowDays: 2,
+      votingWindowDays: 2,
+      createdBy: member.userId,
+    });
+    await createMembership({
+      groupId: created.groupId,
+      userId: member.userId,
+    });
+
+    expect(
+      await getGroupWithMembership(created.groupId, member.userId),
+    ).toMatchObject({ group: { groupId: created.groupId }, isMember: true });
+    expect(
+      await getGroupWithMembership(created.groupId, outsider.userId),
+    ).toMatchObject({ group: { groupId: created.groupId }, isMember: false });
+    expect(
+      await getGroupWithMembership("non-existent-id", member.userId),
+    ).toBeUndefined();
   });
 
   it("enforces greater than 0 for windows", async () => {

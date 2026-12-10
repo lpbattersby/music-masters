@@ -6,20 +6,15 @@ import {
   test,
   createTestUsers,
   createTestGroups,
-  testUser,
+  dateOffset,
 } from "@/test/fixtures";
+import { loginAs } from "@/test/e2e-helpers";
 
 declare global {
   interface Window {
     __scEmit?: (event: string, ...args: unknown[]) => void;
   }
 }
-
-const dayOffset = (days: number) => {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
 
 test.describe("song playlist", () => {
   test("hides names during voting", async ({ page }) => {
@@ -31,8 +26,8 @@ test.describe("song playlist", () => {
       name: "Voting round",
       groupId: group.groupId,
       description: "Test",
-      submissionDeadline: dayOffset(-1),
-      votingDeadline: dayOffset(3),
+      submissionDeadline: dateOffset(-1),
+      votingDeadline: dateOffset(3),
     });
 
     await upsertSongSubmission({
@@ -41,11 +36,7 @@ test.describe("song playlist", () => {
       songUrl: "https://soundcloud.com/artist/song",
     });
 
-    await page.goto("/login");
-    await page.getByLabel("Username").fill(user.username);
-    await page.getByLabel("Password").fill(testUser.password);
-    await page.getByRole("button", { name: "Confirm" }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await loginAs(page, user.username);
     await page.goto(`/groups/${group.groupId}`);
 
     const songsList = page
@@ -66,8 +57,8 @@ test.describe("song playlist", () => {
       name: "Finished round",
       groupId: group.groupId,
       description: "Test",
-      submissionDeadline: dayOffset(-3),
-      votingDeadline: dayOffset(-1),
+      submissionDeadline: dateOffset(-3),
+      votingDeadline: dateOffset(-1),
     });
 
     await upsertSongSubmission({
@@ -76,11 +67,7 @@ test.describe("song playlist", () => {
       songUrl: "https://soundcloud.com/artist/song",
     });
 
-    await page.goto("/login");
-    await page.getByLabel("Username").fill(user.username);
-    await page.getByLabel("Password").fill(testUser.password);
-    await page.getByRole("button", { name: "Confirm" }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await loginAs(page, user.username);
     await page.goto(`/groups/${group.groupId}`);
 
     const songsList = page
@@ -157,8 +144,8 @@ test.describe("song playlist", () => {
       name: "Seek round",
       groupId: group.groupId,
       description: "Test",
-      submissionDeadline: dayOffset(-1),
-      votingDeadline: dayOffset(3),
+      submissionDeadline: dateOffset(-1),
+      votingDeadline: dateOffset(3),
     });
 
     await upsertSongSubmission({
@@ -167,11 +154,7 @@ test.describe("song playlist", () => {
       songUrl: "https://soundcloud.com/artist/song",
     });
 
-    await page.goto("/login");
-    await page.getByLabel("Username").fill(user.username);
-    await page.getByLabel("Password").fill(testUser.password);
-    await page.getByRole("button", { name: "Confirm" }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await loginAs(page, user.username);
     await page.goto(`/groups/${group.groupId}`);
 
     const songsList = page

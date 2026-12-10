@@ -5,7 +5,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { EmojiEvents } from "@mui/icons-material";
 import {
-  formatTrackTitle,
+  cleanTrackTitle,
   useSoundCloudMetadata,
 } from "../../use-soundcloud-metadata";
 
@@ -16,9 +16,9 @@ interface Props {
 
 export default function WinnerBanner({ displayName, songUrl }: Props) {
   const metadata = useSoundCloudMetadata(songUrl);
-  const songLabel = metadata.artistName
-    ? `${formatTrackTitle(metadata, songUrl)} by ${metadata.artistName}`
-    : formatTrackTitle(metadata, songUrl);
+  const title = cleanTrackTitle(metadata, songUrl);
+  const byline = metadata.artistName ? ` by ${metadata.artistName}` : "";
+  const songLabel = `${title}${byline}`;
 
   return (
     <Card className="gradient-border" sx={{ p: 2 }}>

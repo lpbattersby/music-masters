@@ -4,27 +4,9 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { SongWithSubmitter } from "@/app/lib/submissions";
 import SongPlaylist from "./song-playlist";
+import { mockSoundCloudOembed } from "@/test/soundcloud-oembed";
 
-vi.stubGlobal(
-  "fetch",
-  vi.fn(async (url: string) => {
-    const urlObj = new URL(String(url));
-    const trackUrl = urlObj.searchParams.get("url") ?? "";
-    const pathSegments = trackUrl.replace(/^https?:\/\/[^/]+\//, "").split("/");
-    const isArtistPage = pathSegments.length === 1;
-    const apiType = isArtistPage ? "users" : "tracks";
-    const apiId = isArtistPage ? pathSegments[0] : (pathSegments.at(-1) ?? "1");
-    const apiUrl = `https://api.soundcloud.com/${apiType}/${apiId}`;
-    return new Response(
-      JSON.stringify({
-        html: `<iframe src="https://w.soundcloud.com/player/?url=${encodeURIComponent(
-          apiUrl,
-        )}"></iframe>`,
-      }),
-      { status: 200, headers: { "Content-Type": "application/json" } },
-    );
-  }),
-);
+mockSoundCloudOembed();
 
 // Mirror the Widget API's event payload and asynchronous getter callbacks.
 const createMockWidget = () => {
@@ -405,11 +387,6 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
     expect(errors).toEqual([]);
   });
 
-  it("shows loading state", () => {
-    render(<SongPlaylist songs={[]} loading revealNames={true} />);
-    expect(screen.getByRole("progressbar")).toBeTruthy();
-  });
-
   it("shows empty state when no songs", () => {
     render(<SongPlaylist songs={[]} revealNames={true} />);
     expect(screen.getByText("No songs in the playlist yet.")).toBeTruthy();
@@ -418,16 +395,5 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
   it("shows track count in header", () => {
     render(<SongPlaylist songs={songs} revealNames={true} />);
     expect(screen.getByText("3 songs")).toBeTruthy();
-  });
-
-  it("handles error state", () => {
-    render(
-      <SongPlaylist
-        songs={[]}
-        error="Failed to load tracks"
-        revealNames={true}
-      />,
-    );
-    expect(screen.getByText("Failed to load tracks")).toBeTruthy();
   });
 });

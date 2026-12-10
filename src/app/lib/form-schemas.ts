@@ -4,11 +4,15 @@ import { groups, users } from "./schema";
 
 export const SignupFormSchema = createInsertSchema(users, {
   displayName: (schema) =>
-    schema.trim().min(2, { error: "Name must be at least 2 characters long." }),
+    schema
+      .trim()
+      .min(2, { error: "Name must be at least 2 characters long." })
+      .max(50, { error: "Name must be at most 50 characters long." }),
   username: (schema) =>
     schema
       .trim()
-      .min(2, { error: "Username must be at least 2 characters long." }),
+      .min(2, { error: "Username must be at least 2 characters long." })
+      .max(30, { error: "Username must be at most 30 characters long." }),
 })
   .pick({
     displayName: true,
@@ -18,6 +22,7 @@ export const SignupFormSchema = createInsertSchema(users, {
     password: z
       .string()
       .min(8, { error: "Be at least 8 characters long" })
+      .max(72, { error: "Password must be at most 72 characters long." })
       .regex(/[a-zA-Z]/, {
         error: "Contain at least one letter.",
       })
@@ -29,8 +34,6 @@ export const SignupFormSchema = createInsertSchema(users, {
       }),
   });
 
-export type SignupInput = z.infer<typeof SignupFormSchema>;
-
 export const CreateGroupFormSchema = createInsertSchema(groups, {
   name: (schema) =>
     schema.trim().min(2, { error: "Name must be at least 2 characters long." }),
@@ -41,11 +44,13 @@ export const CreateGroupFormSchema = createInsertSchema(groups, {
   submissionWindowDays: z.coerce
     .number()
     .int()
-    .positive({ error: "Submission window must be at least 1 day." }),
+    .positive({ error: "Submission window must be at least 1 day." })
+    .max(365, { error: "Submission window must be at most 365 days." }),
   votingWindowDays: z.coerce
     .number()
     .int()
-    .positive({ error: "Voting window must be at least 1 day." }),
+    .positive({ error: "Voting window must be at least 1 day." })
+    .max(365, { error: "Voting window must be at most 365 days." }),
 }).pick({
   name: true,
   description: true,
@@ -53,7 +58,23 @@ export const CreateGroupFormSchema = createInsertSchema(groups, {
   votingWindowDays: true,
 });
 
-export type CreateGroupInput = z.infer<typeof CreateGroupFormSchema>;
+export const JoinGroupFormSchema = z.object({
+  groupId: z.uuid({ error: "A valid group is required." }),
+});
+
+export const UpdateProfileFormSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .min(2, { error: "Name must be at least 2 characters long." }),
+  avatar: z
+    .string()
+    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, {
+      error: "Upload a valid image.",
+    })
+    .max(500_000, { error: "Image is too large." })
+    .nullable(),
+});
 
 export type FormState =
   | {
@@ -61,6 +82,7 @@ export type FormState =
         displayName?: string[];
         username?: string[];
         password?: string[];
+        avatar?: string[];
         name?: string[];
         description?: string[];
         submissionWindowDays?: string[];
@@ -81,8 +103,6 @@ export const LoginFormSchema = SignupFormSchema.pick({ username: true }).extend(
     password: z.string().min(1, { error: "Enter your password." }),
   },
 );
-
-export type LoginInput = z.infer<typeof LoginFormSchema>;
 
 export const CreateRoundFormSchema = z
   .object({
@@ -111,8 +131,6 @@ export const CreateRoundFormSchema = z
     error: "Voting deadline must be after the submission deadline.",
   });
 
-export type CreateRoundInput = z.infer<typeof CreateRoundFormSchema>;
-
 export const SubmitSongFormSchema = z.object({
   roundId: z.uuid({ error: "A valid round is required." }),
   songUrl: z
@@ -137,13 +155,9 @@ export const SubmitSongFormSchema = z.object({
     ),
 });
 
-export type SubmitSongInput = z.infer<typeof SubmitSongFormSchema>;
-
 export const SaveRankingFormSchema = z.object({
   roundId: z.uuid({ error: "A valid round is required." }),
   submissionIds: z
     .array(z.uuid({ error: "A valid submission is required." }))
     .min(1, { error: "Select at least one song to rank." }),
 });
-
-export type SaveRankingInput = z.infer<typeof SaveRankingFormSchema>;

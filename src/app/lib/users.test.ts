@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { createUser, getUserByUsername } from "@/app/lib/users";
 import { resetDb } from "@/test/helpers";
+import { UUID_V4_REGEX } from "@/test/fixtures";
 
 describe("users queries", () => {
   beforeEach(resetDb);
@@ -13,9 +14,7 @@ describe("users queries", () => {
       password: "password",
     });
 
-    expect(created.userId).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-    );
+    expect(created.userId).toMatch(UUID_V4_REGEX);
     expect(created.createdAt).toBeTruthy();
 
     const found = await getUserByUsername("ada_username");

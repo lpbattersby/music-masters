@@ -1,39 +1,80 @@
 "use client";
 
 import { useState } from "react";
-import { PersonOutlined, Logout } from "@mui/icons-material";
+import { Logout, Edit } from "@mui/icons-material";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+import Link from "next/link";
 import { logout } from "@/app/actions/auth";
+import UserAvatar from "@/app/components/user-avatar";
 
-export default function ProfileMenu() {
+interface ProfileMenuProps {
+  userId: string;
+  displayName: string;
+  avatar?: string | null;
+}
+
+export default function ProfileMenu({
+  userId,
+  displayName,
+  avatar,
+}: ProfileMenuProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 
   return (
     <>
       <Button
-        aria-label="Profile"
         aria-haspopup="menu"
         aria-expanded={Boolean(anchor)}
         onClick={(event) => setAnchor(event.currentTarget)}
         sx={{ color: "inherit", minWidth: 48 }}
       >
-        <PersonOutlined />
+        <Box
+          component="span"
+          sx={{
+            position: "absolute",
+            width: 1,
+            height: 1,
+            overflow: "hidden",
+            clip: "rect(0 0 0 0)",
+            whiteSpace: "nowrap",
+          }}
+        >
+          Profile
+        </Box>
+        <UserAvatar
+          userId={userId}
+          displayName={displayName}
+          avatar={avatar}
+          size={32}
+        />
       </Button>
       <Menu
         anchorEl={anchor}
         open={Boolean(anchor)}
         onClose={() => setAnchor(null)}
       >
-        <form action={logout}>
-          <Button
-            type="submit"
-            aria-label="Logout"
-            startIcon={<Logout />}
-            sx={{ mx: 1, color: "text.primary" }}
+        <Link href="/profile" passHref>
+          <MenuItem
+            onClick={() => setAnchor(null)}
+            sx={{ color: "text.primary" }}
           >
+            <Edit fontSize="small" sx={{ mr: 1 }} />
+            Edit profile
+          </MenuItem>
+        </Link>
+        <form action={logout}>
+          <MenuItem
+            component="button"
+            type="submit"
+            onClick={() => setAnchor(null)}
+            sx={{ color: "text.primary" }}
+          >
+            <Logout fontSize="small" sx={{ mr: 1 }} />
             Sign out
-          </Button>
+          </MenuItem>
         </form>
       </Menu>
     </>

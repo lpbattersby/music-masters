@@ -1,12 +1,13 @@
 "use client";
 
-import { Avatar, IconButton, ListItem, Stack, Typography } from "@mui/material";
-import { Pause, PlayArrow, MusicNote } from "@mui/icons-material";
+import { IconButton, ListItem, Stack } from "@mui/material";
+import { Pause, PlayArrow } from "@mui/icons-material";
 import type { SongWithSubmitter } from "@/app/lib/submissions";
 import {
-  formatTrackTitle,
+  cleanTrackTitle,
   useSoundCloudMetadata,
 } from "./use-soundcloud-metadata";
+import { TrackMeta } from "./track-meta";
 
 interface Props {
   song: SongWithSubmitter;
@@ -27,7 +28,7 @@ export function PlaylistTrack({
 }: Props) {
   const metadata = useSoundCloudMetadata(song.songUrl);
   const displayName = revealNames ? song.displayName : null;
-  const title = formatTrackTitle(metadata, song.songUrl);
+  const title = cleanTrackTitle(metadata, song.songUrl);
 
   return (
     <ListItem sx={{ p: 0 }}>
@@ -36,25 +37,13 @@ export function PlaylistTrack({
         direction="row"
         sx={{ width: "100%", p: 1, "&:hover": { bgcolor: "action.hover" } }}
       >
-        <Avatar
-          src={metadata.thumbnailUrl || undefined}
-          sx={{ width: 40, height: 40, mr: 2 }}
-        >
-          {!metadata.thumbnailUrl && <MusicNote />}
-        </Avatar>
-        <Stack sx={{ flexGrow: 1, minWidth: 0, mr: 2 }}>
-          <Typography variant="body2" noWrap>
-            {title}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" noWrap>
-            {metadata.artistName || song.songUrl}
-          </Typography>
-          {displayName && (
-            <Typography variant="body2" color="text.disabled">
-              {displayName}
-            </Typography>
-          )}
-        </Stack>
+        <TrackMeta
+          metadata={metadata}
+          title={title}
+          artistName={metadata.artistName || song.songUrl}
+          displayName={displayName}
+          stackSx={{ mr: 2 }}
+        />
         <IconButton
           onClick={() => onPlay(index)}
           aria-label={

@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CreateRoundForm from "./round-form";
 import { createRoundAction } from "@/app/actions/rounds";
+import { TEST_GROUP_ID } from "@/test/factories";
 
 vi.mock("@/app/actions/rounds", () => ({ createRoundAction: vi.fn() }));
 
@@ -12,14 +13,16 @@ it("submits the group ID with the visible form fields", async () => {
   render(
     <CreateRoundForm
       group={{
-        groupId: "a825e838-94ab-4b52-bf4a-abdd267d405b",
+        groupId: TEST_GROUP_ID,
         name: "Music",
         description: "Our music",
         createdBy: "owner",
         submissionWindowDays: 2,
         votingWindowDays: 3,
-        createdAt: "today",
+        createdAt: "2025-01-01T00:00:00.000Z",
       }}
+      submissionDeadline="2026-12-12"
+      votingDeadline="2026-12-15"
     />,
   );
   await event.type(screen.getByRole("textbox", { name: "Name" }), "Round one");
@@ -31,7 +34,7 @@ it("submits the group ID with the visible form fields", async () => {
 
   await waitFor(() => expect(createRoundAction).toHaveBeenCalledOnce());
   const data = vi.mocked(createRoundAction).mock.calls[0][1];
-  expect(data.get("groupId")).toBe("a825e838-94ab-4b52-bf4a-abdd267d405b");
+  expect(data.get("groupId")).toBe(TEST_GROUP_ID);
   expect(data.get("name")).toBe("Round one");
   expect(data.get("roundNumber")).toBeNull();
 });

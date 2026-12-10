@@ -7,10 +7,11 @@ import { Add, LibraryMusicOutlined, History } from "@mui/icons-material";
 import Link from "next/link";
 import MMDialog from "../dialog/dialog";
 
+const SAFE_AREA_BOTTOM = "env(safe-area-inset-bottom, 0px)";
+
 interface Props {
   id: string;
   label: string;
-  text: string;
   children: ReactNode;
   navigation?: boolean;
 }
@@ -18,7 +19,6 @@ interface Props {
 export default function MMFab({
   id,
   label,
-  text,
   children,
   navigation = false,
 }: Props) {
@@ -67,8 +67,8 @@ export default function MMFab({
           left: "50%",
           transform: "translateX(-50%)",
           bottom: navigation
-            ? "calc(46px + env(safe-area-inset-bottom, 0px))"
-            : "calc(24px + env(safe-area-inset-bottom, 0px))",
+            ? `calc(46px + ${SAFE_AREA_BOTTOM})`
+            : `calc(24px + ${SAFE_AREA_BOTTOM})`,
           ...(navigation && {
             width: 64,
             height: 64,
@@ -80,7 +80,7 @@ export default function MMFab({
           zIndex: (theme) => theme.zIndex.fab,
         }}
       >
-        {navigation ? <Add sx={{ fontSize: 32 }} /> : text}
+        {navigation ? <Add sx={{ fontSize: 32 }} /> : label}
       </Fab>
 
       <MMDialog

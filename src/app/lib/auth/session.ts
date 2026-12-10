@@ -6,11 +6,6 @@ export interface SessionData {
   isLoggedIn: boolean;
 }
 
-export const defaultSession: SessionData = {
-  username: "",
-  isLoggedIn: false,
-};
-
 export const sessionOptions: SessionOptions = {
   // A getter, so the value is read per request: `next build` collects page
   // data without needing the secret, and a request without it still throws.
@@ -32,8 +27,8 @@ export async function getSession() {
   );
 
   if (!session.isLoggedIn) {
-    session.isLoggedIn = defaultSession.isLoggedIn;
-    session.username = defaultSession.username;
+    session.isLoggedIn = false;
+    session.username = "";
   }
 
   return session;

@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import SongSubmissionForm from "./song-submission-form";
 import { submitSongAction } from "@/app/actions/submissions";
+import { mockSoundCloudOembed } from "@/test/soundcloud-oembed";
 
 vi.mock("@/app/actions/submissions", () => ({
   submitSongAction: vi.fn(),
@@ -31,31 +32,7 @@ it("submits a SoundCloud URL and the associated round ID", async () => {
 });
 
 // Mock the global fetch used by the SoundCloudPlayer component.
-// Mimics the oEmbed response: the iframe src points to an API endpoint.
-// Track URLs get /tracks/{id}; artist page URLs get /users/{id}.
-vi.stubGlobal(
-  "fetch",
-  vi.fn(async (url: string) => {
-    const urlObj = new URL(url);
-    const trackUrl = urlObj.searchParams.get("url") ?? "";
-    const pathSegments = trackUrl.replace(/^https?:\/\/[^/]+\//, "").split("/");
-    const isArtistPage = pathSegments.length === 1; // only one path segment = artist
-    const apiType = isArtistPage ? "users" : "tracks";
-    const apiId = isArtistPage ? pathSegments[0] : (pathSegments.at(-1) ?? "1");
-    const apiUrl = `https://api.soundcloud.com/${apiType}/${apiId}`;
-    return new Response(
-      JSON.stringify({
-        html: `<iframe src="https://w.soundcloud.com/player/?url=${encodeURIComponent(
-          apiUrl,
-        )}"></iframe>`,
-      }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      },
-    );
-  }),
-);
+mockSoundCloudOembed();
 
 it("updates the SoundCloud preview when the URL changes", async () => {
   const event = userEvent.setup();

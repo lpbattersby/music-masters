@@ -1,7 +1,4 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createClient } from "@libsql/client";
-import { drizzle } from "drizzle-orm/libsql";
-import { migrate } from "drizzle-orm/libsql/migrator";
 import * as schema from "./schema";
 import {
   getRankingByRoundAndUser,
@@ -10,31 +7,51 @@ import {
   getVotesByRoundId,
   saveRanking,
 } from "./rankings";
+import { setupInMemoryDb } from "@/test/db";
+import { TEST_ROUND_ID } from "@/test/factories";
 
 vi.mock("./db", () => ({ getDb: vi.fn() }));
-import { getDb } from "./db";
 
-const client = createClient({ url: ":memory:" });
-const db = drizzle(client, { schema });
-const roundId = "a825e838-94ab-4b52-bf4a-abdd267d405b";
+const { client, db } = await setupInMemoryDb();
+const roundId = TEST_ROUND_ID;
+
+const userRow = (userId: string) => ({
+  userId,
+  username: userId,
+  displayName: userId.charAt(0).toUpperCase() + userId.slice(1),
+  passwordHash: "hash",
+});
+
+const roundRow = (
+  roundId: string,
+  roundNumber: number,
+  name: string,
+  description: string,
+  month: number,
+) => ({
+  roundId,
+  groupId: "group-1",
+  name,
+  description,
+  roundNumber,
+  submissionDeadline: `2099-${month}-01`,
+  votingDeadline: `2099-${month}-03`,
+});
+
+const submissionRow = (
+  submissionId: string,
+  roundId: string,
+  userId: string,
+  slug: string,
+) => ({
+  submissionId,
+  roundId,
+  userId,
+  songUrl: `https://soundcloud.com/artist/${slug}`,
+});
 
 beforeAll(async () => {
-  await migrate(db, { migrationsFolder: "./drizzle" });
-  vi.mocked(getDb).mockResolvedValue(db);
-  await db.insert(schema.users).values([
-    {
-      userId: "alice",
-      username: "alice",
-      displayName: "Alice",
-      passwordHash: "hash",
-    },
-    {
-      userId: "bob",
-      username: "bob",
-      displayName: "Bob",
-      passwordHash: "hash",
-    },
-  ]);
+  await db.insert(schema.users).values([userRow("alice"), userRow("bob")]);
   await db.insert(schema.groups).values({
     groupId: "group-1",
     name: "Music",
@@ -43,40 +60,18 @@ beforeAll(async () => {
     submissionWindowDays: 2,
     votingWindowDays: 3,
   });
-  await db.insert(schema.rounds).values([
-    {
-      roundId,
-      groupId: "group-1",
-      name: "Round one",
-      description: "Favourite tracks",
-      roundNumber: 1,
-      submissionDeadline: "2099-01-01",
-      votingDeadline: "2099-01-03",
-    },
-    {
-      roundId: "other-round",
-      groupId: "group-1",
-      name: "Round two",
-      description: "More tracks",
-      roundNumber: 2,
-      submissionDeadline: "2099-02-01",
-      votingDeadline: "2099-02-03",
-    },
-  ]);
-  await db.insert(schema.songSubmissions).values([
-    {
-      submissionId: "sub-1",
-      roundId,
-      userId: "alice",
-      songUrl: "https://soundcloud.com/artist/one",
-    },
-    {
-      submissionId: "sub-2",
-      roundId,
-      userId: "bob",
-      songUrl: "https://soundcloud.com/artist/two",
-    },
-  ]);
+  await db
+    .insert(schema.rounds)
+    .values([
+      roundRow(roundId, 1, "Round one", "Favourite tracks", 1),
+      roundRow("other-round", 2, "Round two", "More tracks", 2),
+    ]);
+  await db
+    .insert(schema.songSubmissions)
+    .values([
+      submissionRow("sub-1", roundId, "alice", "one"),
+      submissionRow("sub-2", roundId, "bob", "two"),
+    ]);
 });
 
 afterAll(() => client.close());
@@ -144,245 +139,103 @@ describe("results", () => {
   const tieRoundId = "tie-round";
 
   beforeAll(async () => {
-    await db.insert(schema.users).values([
-      {
-        userId: "carol",
-        username: "carol",
-        displayName: "Carol",
-        passwordHash: "hash",
-      },
-      {
-        userId: "dave",
-        username: "dave",
-        displayName: "Dave",
-        passwordHash: "hash",
-      },
-      {
-        userId: "erin",
-        username: "erin",
-        displayName: "Erin",
-        passwordHash: "hash",
-      },
-      {
-        userId: "frank",
-        username: "frank",
-        displayName: "Frank",
-        passwordHash: "hash",
-      },
-    ]);
-    await db.insert(schema.rounds).values([
-      {
-        roundId: resultsRoundId,
-        groupId: "group-1",
-        name: "Results round",
-        description: "Ranked results",
-        roundNumber: 3,
-        submissionDeadline: "2099-03-01",
-        votingDeadline: "2099-03-03",
-      },
-      {
-        roundId: tieRoundId,
-        groupId: "group-1",
-        name: "Tie round",
-        description: "Tie broken by submission id",
-        roundNumber: 4,
-        submissionDeadline: "2099-04-01",
-        votingDeadline: "2099-04-03",
-      },
-      {
-        roundId: unrankedRoundId,
-        groupId: "group-1",
-        name: "Unranked round",
-        description: "No rankings",
-        roundNumber: 5,
-        submissionDeadline: "2099-05-01",
-        votingDeadline: "2099-05-03",
-      },
-    ]);
-    await db.insert(schema.songSubmissions).values([
-      {
-        submissionId: "sub-a",
-        roundId: resultsRoundId,
-        userId: "carol",
-        songUrl: "https://soundcloud.com/artist/a",
-      },
-      {
-        submissionId: "sub-b",
-        roundId: resultsRoundId,
-        userId: "bob",
-        songUrl: "https://soundcloud.com/artist/b",
-      },
-      {
-        submissionId: "sub-c",
-        roundId: resultsRoundId,
-        userId: "dave",
-        songUrl: "https://soundcloud.com/artist/c",
-      },
-      {
-        submissionId: "sub-d",
-        roundId: resultsRoundId,
-        userId: "alice",
-        songUrl: "https://soundcloud.com/artist/d",
-      },
-      {
-        submissionId: "sub-e",
-        roundId: resultsRoundId,
-        userId: "erin",
-        songUrl: "https://soundcloud.com/artist/e",
-      },
-      {
-        submissionId: "sub-f",
-        roundId: resultsRoundId,
-        userId: "frank",
-        songUrl: "https://soundcloud.com/artist/f",
-      },
-      {
-        submissionId: "sub-u",
-        roundId: unrankedRoundId,
-        userId: "carol",
-        songUrl: "https://soundcloud.com/artist/u",
-      },
-      {
-        submissionId: "sub-x",
-        roundId: tieRoundId,
-        userId: "alice",
-        songUrl: "https://soundcloud.com/artist/x",
-      },
-      {
-        submissionId: "sub-y",
-        roundId: tieRoundId,
-        userId: "bob",
-        songUrl: "https://soundcloud.com/artist/y",
-      },
-      {
-        submissionId: "sub-p",
-        roundId: tieRoundId,
-        userId: "carol",
-        songUrl: "https://soundcloud.com/artist/p",
-      },
-      {
-        submissionId: "sub-q",
-        roundId: tieRoundId,
-        userId: "dave",
-        songUrl: "https://soundcloud.com/artist/q",
-      },
-    ]);
-    await db.insert(schema.songRankings).values([
-      {
-        submissionId: "sub-c",
-        roundId: resultsRoundId,
-        userId: "carol",
-        rank: 1,
-      },
-      {
-        submissionId: "sub-a",
-        roundId: resultsRoundId,
-        userId: "carol",
-        rank: 2,
-      },
-      {
-        submissionId: "sub-e",
-        roundId: resultsRoundId,
-        userId: "carol",
-        rank: 3,
-      },
-      {
-        submissionId: "sub-c",
-        roundId: resultsRoundId,
-        userId: "bob",
-        rank: 1,
-      },
-      {
-        submissionId: "sub-a",
-        roundId: resultsRoundId,
-        userId: "bob",
-        rank: 2,
-      },
-      {
-        submissionId: "sub-e",
-        roundId: resultsRoundId,
-        userId: "bob",
-        rank: 3,
-      },
-      {
-        submissionId: "sub-a",
-        roundId: resultsRoundId,
-        userId: "dave",
-        rank: 1,
-      },
-      {
-        submissionId: "sub-b",
-        roundId: resultsRoundId,
-        userId: "dave",
-        rank: 2,
-      },
-      {
-        submissionId: "sub-a",
-        roundId: resultsRoundId,
-        userId: "erin",
-        rank: 1,
-      },
-      {
-        submissionId: "sub-b",
-        roundId: resultsRoundId,
-        userId: "erin",
-        rank: 2,
-      },
-      {
-        submissionId: "sub-b",
-        roundId: resultsRoundId,
-        userId: "alice",
-        rank: 1,
-      },
-      {
-        submissionId: "sub-d",
-        roundId: resultsRoundId,
-        userId: "alice",
-        rank: 2,
-      },
-      {
-        submissionId: "sub-x",
-        roundId: tieRoundId,
-        userId: "erin",
-        rank: 1,
-      },
-      {
-        submissionId: "sub-y",
-        roundId: tieRoundId,
-        userId: "erin",
-        rank: 2,
-      },
-      {
-        submissionId: "sub-y",
-        roundId: tieRoundId,
-        userId: "frank",
-        rank: 1,
-      },
-      {
-        submissionId: "sub-x",
-        roundId: tieRoundId,
-        userId: "frank",
-        rank: 2,
-      },
-      {
-        submissionId: "sub-q",
-        roundId: tieRoundId,
-        userId: "alice",
-        rank: 1,
-      },
-      {
-        submissionId: "sub-q",
-        roundId: tieRoundId,
-        userId: "bob",
-        rank: 1,
-      },
-      {
-        submissionId: "sub-p",
-        roundId: tieRoundId,
-        userId: "dave",
-        rank: 1,
-      },
-    ]);
+    await db
+      .insert(schema.users)
+      .values(["carol", "dave", "erin", "frank"].map(userRow));
+    await db
+      .insert(schema.rounds)
+      .values([
+        roundRow(resultsRoundId, 3, "Results round", "Ranked results", 3),
+        roundRow(tieRoundId, 4, "Tie round", "Tie broken by submission id", 4),
+        roundRow(unrankedRoundId, 5, "Unranked round", "No rankings", 5),
+      ]);
+    await db
+      .insert(schema.songSubmissions)
+      .values([
+        submissionRow("sub-a", resultsRoundId, "carol", "a"),
+        submissionRow("sub-b", resultsRoundId, "bob", "b"),
+        submissionRow("sub-c", resultsRoundId, "dave", "c"),
+        submissionRow("sub-d", resultsRoundId, "alice", "d"),
+        submissionRow("sub-e", resultsRoundId, "erin", "e"),
+        submissionRow("sub-f", resultsRoundId, "frank", "f"),
+        submissionRow("sub-u", unrankedRoundId, "carol", "u"),
+        submissionRow("sub-x", tieRoundId, "alice", "x"),
+        submissionRow("sub-y", tieRoundId, "bob", "y"),
+        submissionRow("sub-p", tieRoundId, "carol", "p"),
+        submissionRow("sub-q", tieRoundId, "dave", "q"),
+      ]);
+    await db.insert(schema.songRankings).values(
+      [
+        [
+          resultsRoundId,
+          "carol",
+          [
+            ["sub-c", 1],
+            ["sub-a", 2],
+            ["sub-e", 3],
+          ],
+        ],
+        [
+          resultsRoundId,
+          "bob",
+          [
+            ["sub-c", 1],
+            ["sub-a", 2],
+            ["sub-e", 3],
+          ],
+        ],
+        [
+          resultsRoundId,
+          "dave",
+          [
+            ["sub-a", 1],
+            ["sub-b", 2],
+          ],
+        ],
+        [
+          resultsRoundId,
+          "erin",
+          [
+            ["sub-a", 1],
+            ["sub-b", 2],
+          ],
+        ],
+        [
+          resultsRoundId,
+          "alice",
+          [
+            ["sub-b", 1],
+            ["sub-d", 2],
+          ],
+        ],
+        [
+          tieRoundId,
+          "erin",
+          [
+            ["sub-x", 1],
+            ["sub-y", 2],
+          ],
+        ],
+        [
+          tieRoundId,
+          "frank",
+          [
+            ["sub-y", 1],
+            ["sub-x", 2],
+          ],
+        ],
+        [tieRoundId, "alice", [["sub-q", 1]]],
+        [tieRoundId, "bob", [["sub-q", 1]]],
+        [tieRoundId, "dave", [["sub-p", 1]]],
+      ].flatMap(([roundId, userId, ranks]) =>
+        (ranks as [string, number][]).map(([submissionId, rank]) => ({
+          submissionId,
+          roundId: roundId as string,
+          userId: userId as string,
+          rank,
+        })),
+      ),
+    );
   });
 
   it("ranks submissions by points and keeps unranked ones last", async () => {

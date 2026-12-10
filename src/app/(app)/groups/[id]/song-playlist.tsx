@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Box,
   CardContent,
@@ -8,7 +8,6 @@ import {
   Stack,
   Typography,
   Divider,
-  LinearProgress,
 } from "@mui/material";
 import type { SongWithSubmitter } from "@/app/lib/submissions";
 import { WidgetEvents } from "./soundcloud-widget";
@@ -18,13 +17,7 @@ import { SortablePlaylistTrack } from "./sortable-playlist-track";
 import { PlaylistControls } from "./playlist-controls";
 import { PlaylistSeekBar } from "./playlist-seek-bar";
 
-type WidgetEventName =
-  | typeof WidgetEvents.READY
-  | typeof WidgetEvents.PLAY
-  | typeof WidgetEvents.PAUSE
-  | typeof WidgetEvents.FINISH
-  | typeof WidgetEvents.ERROR
-  | typeof WidgetEvents.PLAY_PROGRESS;
+type WidgetEventName = (typeof WidgetEvents)[keyof typeof WidgetEvents];
 
 const toMs = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -44,17 +37,31 @@ interface Props {
   songs: SongWithSubmitter[];
   revealNames: boolean;
   ranking?: { order: string[] } | null;
-  loading?: boolean;
-  error?: string | null;
 }
 
-export default function SongPlaylist({
-  songs,
-  revealNames,
-  ranking,
-  loading,
-  error,
-}: Props) {
+function PlaylistShell({
+  children,
+  iframe,
+}: {
+  children: ReactNode;
+  iframe?: ReactNode;
+}) {
+  return (
+    <Box sx={{ borderRadius: 1, m: 0, p: 0, bgcolor: "background.paper" }}>
+      <CardContent sx={{ p: 0 }}>
+        <Stack>
+          <Typography variant="h3" component="h2">
+            Songs
+          </Typography>
+          {children}
+        </Stack>
+      </CardContent>
+      {iframe}
+    </Box>
+  );
+}
+
+export default function SongPlaylist({ songs, revealNames, ranking }: Props) {
   const [currentIndex, setCurrentIndex] = useState<number | null>(null);
   const currentIndexRef = useRef<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -75,7 +82,6 @@ export default function SongPlaylist({
   );
 
   const songsRef = useRef(songs);
-  const playIndexRef = useRef<(index: number) => void>(() => {});
   useEffect(() => {
     songsRef.current = songs;
   }, [songs]);
@@ -158,10 +164,7 @@ export default function SongPlaylist({
     }
     loadAndPlay(song.songUrl);
   };
-
-  useEffect(() => {
-    playIndexRef.current = playIndex;
-  });
+  const playIndexRef = useRef(playIndex);
 
   useEffect(() => {
     if (songs.length === 0 || !isReady || !widgetRef.current) return;
@@ -276,131 +279,87 @@ export default function SongPlaylist({
     }
   };
 
-  if (loading) {
-    return (
-      <Box sx={{ borderRadius: 1, m: 0, p: 0, bgcolor: "background.paper" }}>
-        <CardContent sx={{ p: 0 }}>
-          <Stack>
-            <Typography variant="h3" component="h2">
-              Songs
-            </Typography>
-            <LinearProgress sx={{ mt: 2 }} />
-          </Stack>
-        </CardContent>
-      </Box>
-    );
-  }
-
-  if (error) {
-    return (
-      <Box sx={{ borderRadius: 1, m: 0, p: 0, bgcolor: "background.paper" }}>
-        <CardContent sx={{ p: 0 }}>
-          <Stack>
-            <Typography variant="h3" component="h2">
-              Songs
-            </Typography>
-            <Typography color="error" sx={{ mt: 2 }}>
-              {error}
-            </Typography>
-          </Stack>
-        </CardContent>
-      </Box>
-    );
-  }
-
   if (songs.length === 0) {
     return (
-      <Box sx={{ borderRadius: 1, m: 0, p: 0, bgcolor: "background.paper" }}>
-        <CardContent sx={{ p: 0 }}>
-          <Stack>
-            <Typography variant="h3" component="h2">
-              Songs
-            </Typography>
-            <Typography sx={{ mt: 2 }}>
-              No songs in the playlist yet.
-            </Typography>
-          </Stack>
-        </CardContent>
-      </Box>
+      <PlaylistShell>
+        <Typography sx={{ mt: 2 }}>No songs in the playlist yet.</Typography>
+      </PlaylistShell>
     );
   }
 
+  const songById = new Map(
+    songs.map((song, index) => [song.submissionId, { song, index }]),
+  );
+
   return (
-    <Box sx={{ borderRadius: 1, m: 0, p: 0, bgcolor: "background.paper" }}>
-      <CardContent sx={{ p: 0 }}>
-        <Stack>
-          <Typography variant="h3" component="h2">
-            Songs
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {songs.length} songs
-          </Typography>
-          <List dense sx={{ mt: 2, p: 0 }}>
-            {(ranking ? ranking.order : songs).map((idOrSong, displayIndex) => {
-              const song =
-                typeof idOrSong === "string"
-                  ? songs.find((item) => item.submissionId === idOrSong)
-                  : idOrSong;
-              if (!song) return null;
-              const stableIndex = songs.findIndex(
-                (item) => item.submissionId === song.submissionId,
-              );
-              if (ranking) {
-                return (
-                  <SortablePlaylistTrack
-                    key={song.submissionId}
-                    song={song}
-                    rank={displayIndex + 1}
-                    index={stableIndex}
-                    isCurrent={currentIndex === stableIndex}
-                    isPlaying={isPlaying}
-                    onPlay={handleRowPlay}
-                    revealNames={revealNames}
-                  />
-                );
-              }
-              return (
-                <PlaylistTrack
-                  key={song.submissionId}
-                  song={song}
-                  index={stableIndex}
-                  isCurrent={currentIndex === stableIndex}
-                  isPlaying={isPlaying}
-                  onPlay={handleRowPlay}
-                  revealNames={revealNames}
-                />
-              );
-            })}
-          </List>
-          <Divider sx={{ my: 2 }} />
-          <PlaylistSeekBar
-            positionMs={positionMs}
-            durationMs={durationMs}
-            onSeek={handleSeek}
-          />
-          <PlaylistControls
-            isPlaying={isPlaying}
-            currentIndex={currentIndex}
-            totalSongs={songs.length}
-            onPlayPause={togglePlayPause}
-            onPrev={prev}
-            onNext={next}
-          />
-        </Stack>
-      </CardContent>
-      <iframe
-        ref={iframeRef}
-        src="about:blank"
-        title="SoundCloud Player"
-        allow="autoplay; encrypted-media"
-        style={{
-          position: "absolute",
-          width: 1,
-          height: 1,
-          border: 0,
-          left: "-9999px",
-        }}
+    <PlaylistShell
+      iframe={
+        <iframe
+          ref={iframeRef}
+          src="about:blank"
+          title="SoundCloud Player"
+          allow="autoplay; encrypted-media"
+          style={{
+            position: "absolute",
+            width: 1,
+            height: 1,
+            border: 0,
+            left: "-9999px",
+          }}
+        />
+      }
+    >
+      <Typography variant="body2" color="text.secondary">
+        {songs.length} songs
+      </Typography>
+      <List dense sx={{ mt: 2, p: 0 }}>
+        {(ranking ? ranking.order : songs).map((idOrSong, displayIndex) => {
+          const entry = songById.get(
+            typeof idOrSong === "string" ? idOrSong : idOrSong.submissionId,
+          );
+          if (!entry) return null;
+          const { song, index: stableIndex } = entry;
+          if (ranking) {
+            return (
+              <SortablePlaylistTrack
+                key={song.submissionId}
+                song={song}
+                rank={displayIndex + 1}
+                index={stableIndex}
+                isCurrent={currentIndex === stableIndex}
+                isPlaying={isPlaying}
+                onPlay={handleRowPlay}
+                revealNames={revealNames}
+              />
+            );
+          }
+          return (
+            <PlaylistTrack
+              key={song.submissionId}
+              song={song}
+              index={stableIndex}
+              isCurrent={currentIndex === stableIndex}
+              isPlaying={isPlaying}
+              onPlay={handleRowPlay}
+              revealNames={revealNames}
+            />
+          );
+        })}
+      </List>
+      <Divider sx={{ my: 2 }} />
+      <PlaylistSeekBar
+        positionMs={positionMs}
+        durationMs={durationMs}
+        onSeek={handleSeek}
       />
-    </Box>
+      <PlaylistControls
+        isPlaying={isPlaying}
+        currentIndex={currentIndex}
+        totalSongs={songs.length}
+        onPlayPause={togglePlayPause}
+        onPrev={prev}
+        onNext={next}
+      />
+    </PlaylistShell>
   );
 }

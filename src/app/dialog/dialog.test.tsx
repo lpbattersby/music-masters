@@ -11,12 +11,7 @@ it.each(["group", "round"] as const)(
     const event = userEvent.setup();
     render(
       kind === "group" ? (
-        <MMFab
-          id="create-group"
-          label="Create Group"
-          text="Create Group"
-          navigation
-        >
+        <MMFab id="create-group" label="Create Group" navigation>
           <div>Create group form</div>
         </MMFab>
       ) : (

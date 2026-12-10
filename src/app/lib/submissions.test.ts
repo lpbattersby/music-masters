@@ -1,23 +1,18 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { createClient } from "@libsql/client";
-import { drizzle } from "drizzle-orm/libsql";
-import { migrate } from "drizzle-orm/libsql/migrator";
 import * as schema from "./schema";
 import {
   getSongSubmissionByRoundAndUser,
   upsertSongSubmission,
 } from "./submissions";
+import { setupInMemoryDb } from "@/test/db";
+import { TEST_ROUND_ID } from "@/test/factories";
 
 vi.mock("./db", () => ({ getDb: vi.fn() }));
-import { getDb } from "./db";
 
-const client = createClient({ url: ":memory:" });
-const db = drizzle(client, { schema });
-const roundId = "a825e838-94ab-4b52-bf4a-abdd267d405b";
+const { client, db } = await setupInMemoryDb();
+const roundId = TEST_ROUND_ID;
 
 beforeAll(async () => {
-  await migrate(db, { migrationsFolder: "./drizzle" });
-  vi.mocked(getDb).mockResolvedValue(db);
   await db.insert(schema.users).values({
     userId: "owner",
     username: "alice",

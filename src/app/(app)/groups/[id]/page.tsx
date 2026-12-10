@@ -8,30 +8,45 @@ import {
 import { getRankingByRoundAndUser } from "@/app/lib/rankings";
 import GroupInfo from "./group-info";
 import Link from "next/link";
-import Paper from "@mui/material/Paper";
+import Paper, { type PaperProps } from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import ListItemText from "@mui/material/ListItemText";
 import { ArrowBack } from "@mui/icons-material";
-import { formatDeadlineDate, formatRelativeTime } from "@/app/lib/date-utils";
+import { Suspense, type ReactNode } from "react";
+import { io } from "next/cache";
 import DialogButton from "@/app/dialog/dialog-button";
 import CreateRoundForm from "./round-form";
+import DeadlineCaption from "./deadline-caption";
 import SongSubmissionForm from "./song-submission-form";
 import SongPlaylist from "./song-playlist";
 import { VotingSection } from "./vote-playlist";
-import { RoundState, getRoundState } from "@/app/lib/helpers";
+import { RoundState, getRoundState, findDeadline } from "@/app/lib/helpers";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Divider from "@mui/material/Divider";
 import JoinButton from "./join-button";
 import InviteButton from "./invite-button";
 
-export default async function GroupPage({
+export default function GroupPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  return (
+    <Suspense fallback={<p>Loading group...</p>}>
+      <GroupPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function GroupPageContent({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  await io();
   const { id } = await params;
   const { group, isMember } = await getCurrentUserGroup(id);
   const user = await getCurrentUser();
@@ -39,11 +54,8 @@ export default async function GroupPage({
   const members = await getMembersByGroupId(id);
   const rounds = await getRoundsByGroupId(id);
 
-  const latestRound = rounds.length > 0 ? rounds[0] : undefined;
-
-  const roundState: RoundState | undefined = latestRound
-    ? getRoundState(latestRound)
-    : undefined;
+  const latestRound = rounds.at(0);
+  const roundState = latestRound && getRoundState(latestRound);
   const songSubmission =
     latestRound && isMember && roundState === RoundState.Submitting
       ? await getSongSubmissionByRoundAndUser(latestRound.roundId, user.userId)
@@ -93,7 +105,7 @@ export default async function GroupPage({
         </Link>
         {isMember ? <InviteButton /> : <JoinButton groupId={id} />}
       </Stack>
-      <GroupInfo group={group} isMember={isMember} />
+      <GroupInfo group={group} />
       <Paper
         component="section"
         aria-labelledby="current-round-title"
@@ -104,22 +116,27 @@ export default async function GroupPage({
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 2, mb: 3 }}>
           {latestRound
-            ? latestRound.name + " | " + latestRound.description
+            ? `${latestRound.name} | ${latestRound.description}`
             : "No round yet."}
         </Typography>
 
         <Stack direction="column" spacing={2} useFlexGap sx={{ mt: 3 }}>
-          {roundState === undefined &&
-            (isOwner ? (
-              <DialogButton
-                id="create-round-dialog"
-                name="Create Round"
-                buttonLabel="Create round"
-                sx={{ width: "100%" }}
-              >
-                <CreateRoundForm group={group} />
-              </DialogButton>
-            ) : null)}
+          {roundState === undefined && isOwner && (
+            <DialogButton
+              id="create-round-dialog"
+              name="Create Round"
+              buttonLabel="Create round"
+              sx={{ width: "100%" }}
+            >
+              <CreateRoundForm
+                group={group}
+                submissionDeadline={findDeadline(group.submissionWindowDays)}
+                votingDeadline={findDeadline(
+                  group.submissionWindowDays + group.votingWindowDays,
+                )}
+              />
+            </DialogButton>
+          )}
           {roundState === RoundState.Submitting && latestRound && (
             <DialogButton
               id={`submit-song-dialog-${latestRound.roundId}`}
@@ -127,15 +144,7 @@ export default async function GroupPage({
               buttonLabel={
                 <>
                   Submit Song{" "}
-                  <Typography
-                    component="span"
-                    variant="caption"
-                    color="text.secondary"
-                    sx={{ paddingLeft: 1 }}
-                  >
-                    Due {formatRelativeTime(latestRound.submissionDeadline)} •{" "}
-                    {formatDeadlineDate(latestRound.submissionDeadline)}
-                  </Typography>
+                  <DeadlineCaption deadline={latestRound.submissionDeadline} />
                 </>
               }
               sx={{ width: "100%" }}
@@ -145,20 +154,6 @@ export default async function GroupPage({
                 initialSongUrl={songSubmission?.songUrl}
               />
             </DialogButton>
-          )}
-          {roundState === RoundState.Voting && latestRound && !isMember && (
-            <Button variant="contained" color="info" sx={{ width: "100%" }}>
-              Vote{" "}
-              <Typography
-                component="span"
-                variant="caption"
-                color="text.secondary"
-                sx={{ paddingLeft: 1 }}
-              >
-                Due {formatRelativeTime(latestRound.votingDeadline)} •{" "}
-                {formatDeadlineDate(latestRound.votingDeadline)}
-              </Typography>
-            </Button>
           )}
           {roundState === RoundState.Finished && latestRound && (
             <Button
@@ -176,8 +171,7 @@ export default async function GroupPage({
             roundId={latestRound.roundId}
             songs={submissions}
             initialOrder={initialOrder}
-            deadlineRelative={formatRelativeTime(latestRound.votingDeadline)}
-            deadlineDate={formatDeadlineDate(latestRound.votingDeadline)}
+            deadline={latestRound.votingDeadline}
           />
         )}
         {!canVote && submissions.length > 0 && (
@@ -190,53 +184,61 @@ export default async function GroupPage({
           </>
         )}
       </Paper>
-      <Paper
-        component="section"
-        aria-labelledby="members-title"
-        variant="outlined"
-        sx={{ bgcolor: "transparent", p: 2 }}
+      <SectionPaper titleId="members-title" title="Members">
+        {members.map((member) => (
+          <ListItem key={member.userId} disableGutters>
+            <ListItemText primary={member.displayName} />
+          </ListItem>
+        ))}
+      </SectionPaper>
+      <SectionPaper
+        titleId="past-rounds-title"
+        title="Past Rounds"
+        sx={{ color: "info.main", borderStyle: "dashed" }}
       >
-        <Typography variant="h3" component="h2" id="members-title">
-          Members
-        </Typography>
-        <List dense sx={{ mt: 2 }}>
-          {members.map((member) => (
-            <ListItem key={member.userId} disableGutters>
-              <ListItemText primary={member.displayName} />
-            </ListItem>
-          ))}
-        </List>
-      </Paper>
-      <Paper
-        variant="outlined"
-        aria-labelledby="past-rounds-title"
-        sx={{
-          p: 2,
-          color: "info.main",
-          borderStyle: "dashed",
-          bgcolor: "transparent",
-        }}
-      >
-        <Typography variant="h3" component="h2" id="past-rounds-title">
-          Past Rounds
-        </Typography>
-        <List dense sx={{ mt: 2 }}>
-          {rounds.slice(1).map((round) => (
-            <ListItem key={round.roundId} disableGutters>
-              <ListItemText
-                primary={
-                  <Link
-                    href={`/groups/${id}/rounds/${round.roundId}`}
-                    className="text-blue hover:underline"
-                  >
-                    {round.name}
-                  </Link>
-                }
-              />
-            </ListItem>
-          ))}
-        </List>
-      </Paper>
+        {rounds.slice(1).map((round) => (
+          <ListItem key={round.roundId} disableGutters>
+            <ListItemText
+              primary={
+                <Link
+                  href={`/groups/${id}/rounds/${round.roundId}`}
+                  className="text-blue hover:underline"
+                >
+                  {round.name}
+                </Link>
+              }
+            />
+          </ListItem>
+        ))}
+      </SectionPaper>
     </main>
+  );
+}
+
+function SectionPaper({
+  titleId,
+  title,
+  sx,
+  children,
+}: {
+  titleId: string;
+  title: string;
+  sx?: PaperProps["sx"];
+  children: ReactNode;
+}) {
+  return (
+    <Paper
+      component="section"
+      aria-labelledby={titleId}
+      variant="outlined"
+      sx={{ bgcolor: "transparent", p: 2, ...sx }}
+    >
+      <Typography variant="h3" component="h2" id={titleId}>
+        {title}
+      </Typography>
+      <List dense sx={{ mt: 2 }}>
+        {children}
+      </List>
+    </Paper>
   );
 }

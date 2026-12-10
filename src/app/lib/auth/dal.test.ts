@@ -3,42 +3,21 @@ import { getIronSession } from "iron-session";
 import { getUserByUsername } from "../users";
 import { getGroupById, isUserMemberOfGroup } from "../groups";
 import { getCurrentUser, getCurrentUserGroup, verifySession } from "./dal";
-import { defaultSession, getSession, sessionOptions } from "./session";
+import { getSession, sessionOptions } from "./session";
+import { makeGroup, makeUser } from "@/test/factories";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
-vi.mock("next/server", () => ({ connection: vi.fn() }));
 vi.mock("iron-session", () => ({ getIronSession: vi.fn() }));
 vi.mock("../users", () => ({ getUserByUsername: vi.fn() }));
 vi.mock("../groups", () => ({
   getGroupById: vi.fn(),
   isUserMemberOfGroup: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({
-  redirect: (path: string) => {
-    throw new Error(`redirect:${path}`);
-  },
-  notFound: () => {
-    throw new Error("not-found");
-  },
-}));
+vi.mock("next/navigation", async () => import("@/test/next-navigation"));
 
-const user = {
-  userId: "1",
-  username: "alice",
-  displayName: "Alice",
-  passwordHash: "secret",
-  createdAt: "today",
-};
-const group = {
-  groupId: "2",
-  name: "Music",
-  description: "Music",
-  submissionWindowDays: 1,
-  votingWindowDays: 1,
-  createdBy: "1",
-  createdAt: "today",
-};
+const user = makeUser();
+const group = makeGroup({ groupId: "2" });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -74,6 +53,7 @@ it("returns only public current-user fields", async () => {
     userId: "1",
     username: "alice",
     displayName: "Alice",
+    avatar: null,
   });
 });
 
@@ -102,7 +82,6 @@ it("reads session secrets at access time and defaults to signed out", () => {
     expect(sessionOptions.password).toBe("");
     vi.stubEnv("SESSION_PASSWORD", "test-secret");
     expect(sessionOptions.password).toBe("test-secret");
-    expect(defaultSession).toEqual({ username: "", isLoggedIn: false });
     expect(sessionOptions.cookieOptions?.secure).toBe(true);
   } finally {
     vi.unstubAllEnvs();
@@ -119,5 +98,5 @@ it("initializes signed-out session defaults", async () => {
   };
   vi.mocked(getIronSession).mockResolvedValue(session);
 
-  expect(await getSession()).toMatchObject(defaultSession);
+  expect(await getSession()).toMatchObject({ username: "", isLoggedIn: false });
 });

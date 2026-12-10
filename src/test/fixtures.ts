@@ -7,11 +7,22 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import { createUser } from "@/app/lib/users";
 import { createGroup } from "@/app/lib/groups";
 import { createRound } from "@/app/lib/rounds";
+import * as schema from "@/app/lib/schema";
+import { resetDatabase } from "@/test/helpers";
+
+export const UUID_V4_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const testUser = {
   username: "existing-user",
   displayName: "Test User",
   password: "TestPassword1!",
+};
+
+export const dateOffset = (days: number) => {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
 };
 
 export const testGroup = {
@@ -30,20 +41,11 @@ export const test = base.extend<{ resetDatabase: void }>({
 
       await mkdir("./data", { recursive: true });
       const client = createClient({ url: "file:./data/e2e.db" });
+      const db = drizzle(client, { schema });
 
       try {
-        await migrate(drizzle(client), { migrationsFolder: "./drizzle" });
-        await client.batch(
-          [
-            "DELETE FROM song_rankings",
-            "DELETE FROM song_submissions",
-            "DELETE FROM rounds",
-            "DELETE FROM memberships",
-            "DELETE FROM groups",
-            "DELETE FROM users",
-          ],
-          "write",
-        );
+        await migrate(db, { migrationsFolder: "./drizzle" });
+        await resetDatabase(db);
       } finally {
         client.close();
       }
@@ -59,7 +61,7 @@ export const createTestUsers = (count: number) =>
     Array.from({ length: count }, () =>
       createUser({
         ...testUser,
-        username: `${testUser.username}-${randomUUID()}`,
+        username: `${testUser.username}-${randomUUID().slice(0, 8)}`,
       }),
     ),
   );
@@ -78,21 +80,15 @@ export const createTestGroups = (count: number, createdBy?: string) =>
 
 export const createTestRounds = (count: number, groupId: string) =>
   Promise.all(
-    Array.from({ length: count }, async () => {
-      const today = new Date().toISOString().slice(0, 10);
-      const dayFromToday = (days: number) => {
-        const date = new Date(`${today}T00:00:00.000Z`);
-        date.setUTCDate(date.getUTCDate() + days);
-        return date.toISOString().slice(0, 10);
-      };
-      return createRound({
+    Array.from({ length: count }, async () =>
+      createRound({
         name: `Round ${randomUUID().slice(0, 8)}`,
         groupId,
         description: "Test round",
-        submissionDeadline: dayFromToday(3),
-        votingDeadline: dayFromToday(7),
-      });
-    }),
+        submissionDeadline: dateOffset(3),
+        votingDeadline: dateOffset(7),
+      }),
+    ),
   );
 
 export { expect };

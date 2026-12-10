@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import { createMembership } from "@/app/lib/memberships";
 import { upsertSongSubmission } from "@/app/lib/submissions";
 import { createRound } from "@/app/lib/rounds";
@@ -8,22 +7,9 @@ import {
   test,
   createTestUsers,
   createTestGroups,
-  testUser,
+  dateOffset,
 } from "@/test/fixtures";
-
-const login = async (page: Page, username: string) => {
-  await page.goto("/login");
-  await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Password").fill(testUser.password);
-  await page.getByRole("button", { name: "Confirm" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
-};
-
-const logout = async (page: Page) => {
-  await page.getByRole("button", { name: "Profile" }).click();
-  await page.getByRole("button", { name: "Logout" }).click();
-  await expect(page).toHaveURL(/\/$/);
-};
+import { loginAs, logout } from "@/test/e2e-helpers";
 
 test.describe("round results journey", () => {
   test("members can view results and the eligible chooser can create the next round", async ({
@@ -35,26 +21,19 @@ test.describe("round results journey", () => {
     await createMembership({ userId: alice.userId, groupId: group.groupId });
     await createMembership({ userId: bob.userId, groupId: group.groupId });
 
-    const today = new Date().toISOString().slice(0, 10);
-    const dayFromToday = (days: number) => {
-      const date = new Date(`${today}T00:00:00.000Z`);
-      date.setUTCDate(date.getUTCDate() + days);
-      return date.toISOString().slice(0, 10);
-    };
-
     const roundOne = await createRound({
       name: "Round one",
       groupId: group.groupId,
       description: "First round",
-      submissionDeadline: dayFromToday(-5),
-      votingDeadline: dayFromToday(-3),
+      submissionDeadline: dateOffset(-5),
+      votingDeadline: dateOffset(-3),
     });
     const roundTwo = await createRound({
       name: "Round two",
       groupId: group.groupId,
       description: "Second round",
-      submissionDeadline: dayFromToday(-2),
-      votingDeadline: dayFromToday(-1),
+      submissionDeadline: dateOffset(-2),
+      votingDeadline: dateOffset(-1),
     });
 
     const aliceSubmission = await upsertSongSubmission({
@@ -73,7 +52,7 @@ test.describe("round results journey", () => {
       submissionIds: [aliceSubmission.submissionId],
     });
 
-    await login(page, alice.username);
+    await loginAs(page, alice.username);
 
     await page.goto(`/groups/${group.groupId}`);
     await expect(
@@ -101,7 +80,7 @@ test.describe("round results journey", () => {
     ).toBeVisible();
 
     await logout(page);
-    await login(page, bob.username);
+    await loginAs(page, bob.username);
     await page.goto(`/groups/${group.groupId}/rounds/${roundTwo.roundId}`);
     await expect(
       page.getByRole("heading", { name: "Round two", exact: true }),
@@ -111,7 +90,7 @@ test.describe("round results journey", () => {
     ).toHaveCount(0);
 
     await logout(page);
-    await login(page, alice.username);
+    await loginAs(page, alice.username);
     await page.goto(`/groups/${group.groupId}/rounds/${roundTwo.roundId}`);
     await page
       .getByRole("button", { name: "Create Next Round", exact: true })
@@ -121,8 +100,8 @@ test.describe("round results journey", () => {
 
     await dialog.getByLabel("Name").fill("Round three");
     await dialog.getByLabel("Description").fill("Third round");
-    await dialog.getByLabel("Submission Deadline").fill(dayFromToday(1));
-    await dialog.getByLabel("Voting Deadline").fill(dayFromToday(2));
+    await dialog.getByLabel("Submission Deadline").fill(dateOffset(1));
+    await dialog.getByLabel("Voting Deadline").fill(dateOffset(2));
     await dialog.getByRole("button", { name: "Confirm" }).click();
 
     await expect(page).toHaveURL(`/groups/${group.groupId}`);
@@ -173,5 +152,40 @@ test.describe("round results journey", () => {
     await expect(
       page.getByRole("button", { name: "Create Next Round", exact: true }),
     ).toHaveCount(0);
+  });
+
+  test("non-finished and missing rounds show the not-found page", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const [alice] = await createTestUsers(1);
+    const [group] = await createTestGroups(1, alice.userId);
+    await createMembership({ userId: alice.userId, groupId: group.groupId });
+
+    const round = await createRound({
+      name: "Open round",
+      groupId: group.groupId,
+      description: "Still accepting submissions",
+      submissionDeadline: dateOffset(3),
+      votingDeadline: dateOffset(7),
+    });
+
+    await loginAs(page, alice.username);
+
+    // Round exists but is still in Submitting state -> notFound()
+    await page.goto(`/groups/${group.groupId}/rounds/${round.roundId}`);
+    // Assert visible text, not HTTP status: with PPR the shell streams
+    // before the not-found resolves, so the response status may be 200.
+    await expect(
+      page.getByText("This page could not be found.", { exact: true }),
+    ).toBeVisible();
+
+    // Round does not exist -> notFound()
+    await page.goto(
+      `/groups/${group.groupId}/rounds/00000000-0000-4000-8000-000000000000`,
+    );
+    await expect(
+      page.getByText("This page could not be found.", { exact: true }),
+    ).toBeVisible();
   });
 });

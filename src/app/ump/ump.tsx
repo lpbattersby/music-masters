@@ -2,20 +2,14 @@
 
 import { useEffect, useState } from "react";
 
-import {
-  Alert,
-  Box,
-  CardContent,
-  CircularProgress,
-  Stack,
-} from "@mui/material";
+import { Alert, Box, CircularProgress, Stack } from "@mui/material";
 
 interface Props {
-  id: string;
+  remountKey: string;
   url: string;
 }
 
-export default function SoundCloudPlayer({ id, url }: Props) {
+export default function SoundCloudPlayer({ remountKey, url }: Props) {
   const [embedUrl, setEmbedUrl] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -107,63 +101,59 @@ export default function SoundCloudPlayer({ id, url }: Props) {
   }, [url]);
 
   return (
-    <Box sx={{ p: 0 }}>
-      <CardContent sx={{ p: 0, m: 0 }}>
-        <Stack>
-          {error && <Alert severity="error">{error}</Alert>}
+    <Stack>
+      {error && <Alert severity="error">{error}</Alert>}
 
-          {embedUrl && (
+      {embedUrl && (
+        <Box
+          sx={{
+            position: "relative",
+            borderRadius: 1,
+            overflow: "hidden",
+            p: 0,
+          }}
+        >
+          <Box
+            component="iframe"
+            key={remountKey}
+            src={embedUrl}
+            width="100%"
+            height={166}
+            allow="autoplay"
+            loading="lazy"
+            title="SoundCloud player"
+            sx={{
+              border: 0,
+              display: "block",
+              p: 0,
+            }}
+          />
+
+          {loading && (
             <Box
               sx={{
-                position: "relative",
+                position: "absolute",
+                inset: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                bgcolor: "rgba(255, 255, 255, 0.7)",
+                backdropFilter: "blur(2px)",
                 borderRadius: 1,
-                overflow: "hidden",
-                p: 0,
+                zIndex: 10,
               }}
             >
-              <Box
-                component="iframe"
-                key={id}
-                src={embedUrl}
-                width="100%"
-                height={166}
-                allow="autoplay"
-                loading="lazy"
-                title="SoundCloud player"
-                sx={{
-                  border: 0,
-                  display: "block",
-                  p: 0,
-                }}
-              />
-
-              {loading && (
-                <Box
-                  sx={{
-                    position: "absolute",
-                    inset: 0,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    bgcolor: "rgba(255, 255, 255, 0.7)",
-                    backdropFilter: "blur(2px)",
-                    borderRadius: 1,
-                    zIndex: 10,
-                  }}
-                >
-                  <CircularProgress size={24} />
-                </Box>
-              )}
-            </Box>
-          )}
-
-          {loading && !embedUrl && (
-            <Box>
               <CircularProgress size={24} />
             </Box>
           )}
-        </Stack>
-      </CardContent>
-    </Box>
+        </Box>
+      )}
+
+      {loading && !embedUrl && (
+        <Box>
+          <CircularProgress size={24} />
+        </Box>
+      )}
+    </Stack>
   );
 }

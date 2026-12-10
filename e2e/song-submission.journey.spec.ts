@@ -5,8 +5,8 @@ import {
   createTestUsers,
   createTestGroups,
   createTestRounds,
-  testUser,
 } from "@/test/fixtures";
+import { loginAs } from "@/test/e2e-helpers";
 
 test.describe("song submission journey", () => {
   test("a user can submit a song and see it reflected", async ({ page }) => {
@@ -14,11 +14,7 @@ test.describe("song submission journey", () => {
     const [group] = await createTestGroups(1, user.userId);
     await createMembership({ userId: user.userId, groupId: group.groupId });
     await createTestRounds(1, group.groupId);
-    await page.goto("/login");
-    await page.getByLabel("Username").fill(`${user.username}`);
-    await page.getByLabel("Password").fill(`${testUser.password}`);
-    await page.getByRole("button", { name: "Confirm" }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await loginAs(page, user.username);
     await page.goto(`/groups/${group.groupId}`);
     await expect(
       page.getByRole("heading", { name: group.name, exact: true }),

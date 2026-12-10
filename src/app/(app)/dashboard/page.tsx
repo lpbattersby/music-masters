@@ -26,7 +26,7 @@ export default async function Dashboard() {
         Your groups<span className="text-brand">.</span>
       </Typography>
       <GroupList groups={groupsWithLatestRounds} />
-      <MMFab id="add-group" label="Create Group" text="Create Group" navigation>
+      <MMFab id="add-group" label="Create Group" navigation>
         <CreateGroupForm />
       </MMFab>
     </main>

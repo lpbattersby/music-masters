@@ -7,18 +7,12 @@ export async function getSongSubmissionByRoundAndUser(
   userId: string,
 ): Promise<SongSubmission | undefined> {
   const db = await getDb();
-  const [submission] = await db
-    .select()
-    .from(songSubmissions)
-    .where(
-      and(
-        eq(songSubmissions.roundId, roundId),
-        eq(songSubmissions.userId, userId),
-      ),
-    )
-    .limit(1);
-
-  return submission;
+  return db.query.songSubmissions.findFirst({
+    where: and(
+      eq(songSubmissions.roundId, roundId),
+      eq(songSubmissions.userId, userId),
+    ),
+  });
 }
 
 export interface SongWithSubmitter {

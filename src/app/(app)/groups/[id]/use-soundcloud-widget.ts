@@ -12,7 +12,6 @@ export function useSoundCloudWidget(
   onReady?: (url: string) => void,
 ) {
   const [isReady, setIsReady] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const widgetRef = useRef<Widget | null>(null);
   const onReadyRef = useRef(onReady);
 
@@ -48,7 +47,6 @@ export function useSoundCloudWidget(
       })
       .catch((err) => {
         console.error("Failed to load SoundCloud Widget API:", err);
-        setError(err.message);
       });
 
     return () => {
@@ -56,5 +54,5 @@ export function useSoundCloudWidget(
     };
   }, [iframeRef, initialUrl]);
 
-  return { widgetRef, isReady, error };
+  return { widgetRef, isReady };
 }

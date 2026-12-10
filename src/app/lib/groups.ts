@@ -1,24 +1,61 @@
-import { and, desc, eq, getTableColumns } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { getDb } from "@/app/lib/db";
 import { groups, memberships, type Group } from "@/app/lib/schema";
-import { v4 as uuidv4 } from "uuid";
 
-export async function createGroup(input: {
+interface NewGroup {
   name: string;
   description: string;
   submissionWindowDays: number;
   votingWindowDays: number;
   createdBy: string;
-}): Promise<Group> {
+}
+
+export async function createGroup(input: NewGroup): Promise<Group> {
   const db = await getDb();
-  const groupInput = { ...input, groupId: uuidv4() };
-  const [group] = await db.insert(groups).values(groupInput).returning();
+  const [group] = await db.insert(groups).values(input).returning();
   return group;
+}
+
+export async function createGroupWithOwner(input: NewGroup): Promise<Group> {
+  const db = await getDb();
+  return db.transaction(async (tx) => {
+    const [group] = await tx.insert(groups).values(input).returning();
+    await tx.insert(memberships).values({
+      groupId: group.groupId,
+      userId: input.createdBy,
+    });
+    return group;
+  });
 }
 
 export async function getGroupById(id: string): Promise<Group | undefined> {
   const db = await getDb();
   return db.query.groups.findFirst({ where: eq(groups.groupId, id) });
+}
+
+export async function getGroupWithMembership(
+  groupId: string,
+  userId: string,
+): Promise<{ group: Group; isMember: boolean } | undefined> {
+  const db = await getDb();
+  const [row] = await db
+    .select({
+      group: getTableColumns(groups),
+      memberCount: sql<number>`COUNT(${memberships.userId})`,
+    })
+    .from(groups)
+    .leftJoin(
+      memberships,
+      and(
+        eq(memberships.groupId, groups.groupId),
+        eq(memberships.userId, userId),
+      ),
+    )
+    .where(eq(groups.groupId, groupId))
+    .groupBy(groups.groupId);
+
+  if (!row) return undefined;
+  return { group: row.group, isMember: row.memberCount > 0 };
 }
 
 export async function getGroupsByUserId(userId: string): Promise<Group[]> {

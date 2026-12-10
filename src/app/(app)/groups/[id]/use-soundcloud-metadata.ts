@@ -15,11 +15,9 @@ export interface MetadataResult {
   artistName: string | null;
   title: string | null;
   thumbnailUrl: string | null;
-  playerUrl: string | null;
-  loading: boolean;
 }
 
-export function formatTrackTitle(
+export function cleanTrackTitle(
   metadata: Pick<MetadataResult, "title" | "artistName">,
   fallback: string,
 ): string {
@@ -34,16 +32,29 @@ export function formatTrackTitle(
     : rawTitle;
 }
 
+const METADATA_CACHE_LIMIT = 200;
 const metadataCache = new Map<string, MetadataResult>();
 
+function cacheMetadata(songUrl: string, result: MetadataResult) {
+  if (metadataCache.has(songUrl)) {
+    metadataCache.delete(songUrl);
+  }
+  metadataCache.set(songUrl, result);
+  while (metadataCache.size > METADATA_CACHE_LIMIT) {
+    const oldest = metadataCache.keys().next().value;
+    if (oldest === undefined) break;
+    metadataCache.delete(oldest);
+  }
+}
+
+const EMPTY_METADATA: MetadataResult = {
+  artistName: null,
+  title: null,
+  thumbnailUrl: null,
+};
+
 export function useSoundCloudMetadata(songUrl: string): MetadataResult {
-  const [metadata, setMetadata] = useState<MetadataResult>({
-    artistName: null,
-    title: null,
-    thumbnailUrl: null,
-    playerUrl: null,
-    loading: true,
-  });
+  const [metadata, setMetadata] = useState<MetadataResult>(EMPTY_METADATA);
 
   useEffect(() => {
     const cached = metadataCache.get(songUrl);
@@ -78,46 +89,22 @@ export function useSoundCloudMetadata(songUrl: string): MetadataResult {
           throw new Error("Invalid SoundCloud URL");
         }
 
-        // Extract player URL from iframe
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(data.html, "text/html");
-        const iframe = doc.querySelector("iframe");
-        const playerUrl = iframe?.src || null;
-
-        if (!playerUrl || !playerUrl.includes("w.soundcloud.com/player")) {
-          throw new Error("Invalid player URL");
-        }
-
         const result: MetadataResult = {
           artistName: data.author_name || null,
           title: data.title || null,
           thumbnailUrl: data.thumbnail_url || null,
-          playerUrl: playerUrl,
-          loading: false,
         };
 
         if (isMounted) {
           setMetadata(result);
         }
 
-        // Cache the result
-        metadataCache.set(songUrl, result);
+        cacheMetadata(songUrl, result);
       } catch {
         // If fetch fails or URL is invalid, return null values
-        const fallbackResult: MetadataResult = {
-          artistName: null,
-          title: null,
-          thumbnailUrl: null,
-          playerUrl: null,
-          loading: false,
-        };
-
         if (isMounted) {
-          setMetadata(fallbackResult);
+          setMetadata(EMPTY_METADATA);
         }
-
-        // Cache the fallback result
-        metadataCache.set(songUrl, fallbackResult);
       } finally {
         clearTimeout(timeout);
       }

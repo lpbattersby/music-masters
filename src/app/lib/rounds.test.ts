@@ -1,19 +1,18 @@
-import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { createClient } from "@libsql/client";
-import { drizzle } from "drizzle-orm/libsql";
-import { migrate } from "drizzle-orm/libsql/migrator";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as schema from "./schema";
-import { createRound, getLatestRoundsByGroupIds } from "./rounds";
+import {
+  createRound,
+  getLatestRoundByGroupId,
+  getLatestRoundsByGroupIds,
+  getRoundForUser,
+} from "./rounds";
+import { setupInMemoryDb } from "@/test/db";
 
 vi.mock("./db", () => ({ getDb: vi.fn() }));
-import { getDb } from "./db";
 
-const client = createClient({ url: ":memory:" });
-const db = drizzle(client, { schema });
+const { client, db } = await setupInMemoryDb();
 
 beforeAll(async () => {
-  await migrate(db, { migrationsFolder: "./drizzle" });
-  vi.mocked(getDb).mockResolvedValue(db);
   await db.insert(schema.users).values({
     userId: "owner",
     username: "alice",
@@ -94,4 +93,86 @@ it("returns only the latest round for each requested group", async () => {
     ]),
   );
   await expect(getLatestRoundsByGroupIds([])).resolves.toEqual([]);
+});
+
+describe("getRoundForUser", () => {
+  const input = {
+    name: "Round",
+    description: "Favourite tracks",
+    submissionDeadline: "2099-01-01",
+    votingDeadline: "2099-01-03",
+  };
+
+  beforeAll(async () => {
+    await db.insert(schema.users).values({
+      userId: "stranger",
+      username: "stranger",
+      displayName: "Stranger",
+      passwordHash: "hash",
+    });
+    await db.insert(schema.memberships).values({
+      groupId: "group-a",
+      userId: "owner",
+    });
+  });
+
+  it("returns the round for a group member", async () => {
+    const round = await createRound({ ...input, groupId: "group-a" });
+
+    await expect(
+      getRoundForUser(round.roundId, "owner"),
+    ).resolves.toMatchObject({
+      roundId: round.roundId,
+      groupId: "group-a",
+    });
+  });
+
+  it("returns undefined for a non-member or a missing round", async () => {
+    const round = await createRound({ ...input, groupId: "group-a" });
+
+    await expect(
+      getRoundForUser(round.roundId, "stranger"),
+    ).resolves.toBeUndefined();
+    await expect(
+      getRoundForUser("missing-round", "owner"),
+    ).resolves.toBeUndefined();
+  });
+});
+
+describe("getLatestRoundByGroupId", () => {
+  const input = {
+    description: "Favourite tracks",
+    submissionDeadline: "2099-01-01",
+    votingDeadline: "2099-01-03",
+  };
+
+  beforeAll(async () => {
+    await db.insert(schema.groups).values({
+      groupId: "latest-c",
+      name: "latest-c",
+      description: "Music",
+      createdBy: "owner",
+      submissionWindowDays: 2,
+      votingWindowDays: 3,
+    });
+  });
+
+  it("returns the highest-numbered round for the group", async () => {
+    await createRound({ ...input, groupId: "latest-c", name: "Earlier round" });
+    const latest = await createRound({
+      ...input,
+      groupId: "latest-c",
+      name: "Latest round",
+    });
+
+    await expect(getLatestRoundByGroupId("latest-c")).resolves.toMatchObject({
+      roundId: latest.roundId,
+      name: "Latest round",
+      roundNumber: 2,
+    });
+  });
+
+  it("returns undefined for a group without rounds", async () => {
+    await expect(getLatestRoundByGroupId("no-rounds")).resolves.toBeUndefined();
+  });
 });

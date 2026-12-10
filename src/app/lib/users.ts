@@ -1,4 +1,4 @@
-import { eq, getTableColumns } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import bcrypt from "bcrypt";
 import { getDb } from "@/app/lib/db";
 import { memberships, users, type User } from "@/app/lib/schema";
@@ -28,12 +28,32 @@ export async function getUserByUsername(
   return db.query.users.findFirst({ where: eq(users.username, username) });
 }
 
-export async function getMembersByGroupId(groupId: string): Promise<User[]> {
+export async function updateProfile(
+  userId: string,
+  input: { displayName: string; avatar: string | null },
+): Promise<void> {
   const db = await getDb();
-  const members = await db
-    .select(getTableColumns(users))
+  await db
+    .update(users)
+    .set({ displayName: input.displayName, avatar: input.avatar })
+    .where(eq(users.userId, userId));
+}
+
+export type GroupMember = Omit<User, "passwordHash">;
+
+export async function getMembersByGroupId(
+  groupId: string,
+): Promise<GroupMember[]> {
+  const db = await getDb();
+  return db
+    .select({
+      userId: users.userId,
+      username: users.username,
+      displayName: users.displayName,
+      avatar: users.avatar,
+      createdAt: users.createdAt,
+    })
     .from(users)
     .innerJoin(memberships, eq(users.userId, memberships.userId))
     .where(eq(memberships.groupId, groupId));
-  return members;
 }

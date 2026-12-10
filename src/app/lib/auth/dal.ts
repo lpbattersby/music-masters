@@ -2,14 +2,11 @@ import "server-only";
 
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { connection } from "next/server";
 
 import { getSession } from "@/app/lib/auth/session";
 import { getUserByUsername } from "../users";
 import { getGroupById, isUserMemberOfGroup } from "../groups";
 import { notFound } from "next/navigation";
-
-export const basePath = "/";
 
 /**
  * The Data Access Layer from the Next.js authentication guide.
@@ -18,8 +15,7 @@ export const basePath = "/";
  * error, and React's `cache` unseals the cookie once per render however many
  * components ask for it.
  */
-export const readSession = cache(async () => {
-  await connection();
+const readSession = cache(async () => {
   return getSession();
 });
 
@@ -28,13 +24,14 @@ export const verifySession = cache(async () => {
   const session = await readSession();
 
   if (!session.isLoggedIn || !session.username) {
-    redirect(basePath);
+    redirect("/");
   }
 
   return { username: session.username };
 });
 
 export const getCurrentUser = cache(async () => {
+  "use cache: private";
   const { username } = await verifySession();
   const user = await getUserByUsername(username);
 
@@ -46,6 +43,7 @@ export const getCurrentUser = cache(async () => {
     userId: user.userId,
     username: user.username,
     displayName: user.displayName,
+    avatar: user.avatar,
   };
 });
 

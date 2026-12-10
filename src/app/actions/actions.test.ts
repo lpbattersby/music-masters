@@ -4,11 +4,12 @@ import { DrizzleQueryError } from "drizzle-orm/errors";
 import { signup, login, logout } from "./auth";
 import { createGroupAction, joinGroupAction } from "./groups";
 import { createUser, getUserByUsername } from "@/app/lib/users";
-import { createGroup, getGroupById } from "@/app/lib/groups";
+import { createGroupWithOwner, getGroupWithMembership } from "@/app/lib/groups";
 import { createMembership } from "@/app/lib/memberships";
 import { getCurrentUser } from "@/app/lib/auth/dal";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcrypt";
+import { makeForm, makeGroup, makeUser } from "@/test/factories";
 
 const { session } = vi.hoisted(() => ({
   session: { username: "", isLoggedIn: false, save: vi.fn(), destroy: vi.fn() },
@@ -19,7 +20,8 @@ vi.mock("@/app/lib/users", () => ({
 }));
 vi.mock("@/app/lib/groups", () => ({
   createGroup: vi.fn(),
-  getGroupById: vi.fn(),
+  createGroupWithOwner: vi.fn(),
+  getGroupWithMembership: vi.fn(),
 }));
 vi.mock("@/app/lib/memberships", () => ({ createMembership: vi.fn() }));
 vi.mock("@/app/lib/auth/dal", () => ({ getCurrentUser: vi.fn() }));
@@ -27,36 +29,11 @@ vi.mock("bcrypt", () => ({ default: { compare: vi.fn() } }));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 vi.mock("iron-session", () => ({ getIronSession: vi.fn(async () => session) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  redirect: (path: string) => {
-    throw new Error(`redirect:${path}`);
-  },
-  notFound: () => {
-    throw new Error("not-found");
-  },
-}));
+vi.mock("next/navigation", async () => import("@/test/next-navigation"));
 
-const user = {
-  userId: "1",
-  username: "alice",
-  displayName: "Alice",
-  passwordHash: "hash",
-  createdAt: "today",
-};
-const group = {
-  groupId: "2",
-  name: "Music",
-  description: "Our music",
-  submissionWindowDays: 2,
-  votingWindowDays: 3,
-  createdBy: "1",
-  createdAt: "today",
-};
-const form = (values: Record<string, string>) => {
-  const data = new FormData();
-  for (const [key, value] of Object.entries(values)) data.set(key, value);
-  return data;
-};
+const user = makeUser();
+const group = makeGroup();
+const form = makeForm;
 const credentials = {
   username: "alice",
   displayName: "Alice",
@@ -70,8 +47,11 @@ beforeEach(() => {
   vi.mocked(getUserByUsername).mockResolvedValue(user);
   vi.mocked(createUser).mockResolvedValue(user);
   vi.mocked(getCurrentUser).mockResolvedValue(user);
-  vi.mocked(createGroup).mockResolvedValue(group);
-  vi.mocked(getGroupById).mockResolvedValue(group);
+  vi.mocked(createGroupWithOwner).mockResolvedValue(group);
+  vi.mocked(getGroupWithMembership).mockResolvedValue({
+    group,
+    isMember: false,
+  });
 });
 
 describe("authentication actions", () => {
@@ -123,16 +103,16 @@ describe("authentication actions", () => {
   it("does not save a session for an unknown user or incorrect password", async () => {
     vi.mocked(getUserByUsername).mockResolvedValueOnce(undefined);
     expect(await login(undefined, form(credentials))).toEqual({
-      errors: { username: ["User not found."] },
+      errors: { username: ["Invalid username or password."] },
     });
     vi.mocked(bcrypt.compare).mockImplementation(async () => false);
     expect(await login(undefined, form(credentials))).toEqual({
-      errors: { password: ["Incorrect password."] },
+      errors: { username: ["Invalid username or password."] },
     });
     expect(session.save).not.toHaveBeenCalled();
   });
 
-  it("logs in and preserves an existing session until credentials are verified", async () => {
+  it("rotates the session after credentials are verified", async () => {
     session.isLoggedIn = true;
     session.username = "previous";
     vi.mocked(bcrypt.compare).mockImplementation(async () => true);
@@ -140,6 +120,7 @@ describe("authentication actions", () => {
       "redirect:/dashboard",
     );
     expect(bcrypt.compare).toHaveBeenCalledWith(credentials.password, "hash");
+    expect(session.destroy).toHaveBeenCalledOnce();
     expect(session.username).toBe("alice");
     expect(session.save).toHaveBeenCalledOnce();
   });
@@ -163,22 +144,18 @@ describe("group actions", () => {
     expect(await createGroupAction(undefined, new FormData())).toHaveProperty(
       "errors.name",
     );
-    expect(createGroup).not.toHaveBeenCalled();
+    expect(createGroupWithOwner).not.toHaveBeenCalled();
   });
 
-  it("creates the group and the creator's membership", async () => {
+  it("creates the group and the creator's membership atomically", async () => {
     await expect(createGroupAction(undefined, form(input))).rejects.toThrow(
-      "redirect:/groups/2",
+      `redirect:/groups/${group.groupId}`,
     );
-    expect(createGroup).toHaveBeenCalledWith({
+    expect(createGroupWithOwner).toHaveBeenCalledWith({
       ...input,
       submissionWindowDays: 2,
       votingWindowDays: 3,
       createdBy: user.userId,
-    });
-    expect(createMembership).toHaveBeenCalledWith({
-      groupId: group.groupId,
-      userId: user.userId,
     });
   });
 
@@ -186,9 +163,11 @@ describe("group actions", () => {
     const error = new Error("redirect:/login");
     vi.mocked(getCurrentUser).mockRejectedValue(error);
     await expect(createGroupAction(undefined, form(input))).rejects.toBe(error);
-    await expect(joinGroupAction(form({ groupId: "2" }))).rejects.toBe(error);
+    await expect(
+      joinGroupAction(form({ groupId: group.groupId })),
+    ).rejects.toBe(error);
     expect(createMembership).not.toHaveBeenCalled();
-    expect(createGroup).not.toHaveBeenCalled();
+    expect(createGroupWithOwner).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -201,31 +180,44 @@ describe("group actions", () => {
     })(),
   ])("rejects missing or non-text group IDs", async (data) => {
     await expect(joinGroupAction(data)).rejects.toThrow("not-found");
-    expect(getGroupById).not.toHaveBeenCalled();
+    expect(getGroupWithMembership).not.toHaveBeenCalled();
     expect(createMembership).not.toHaveBeenCalled();
   });
 
   it("rejects missing groups", async () => {
-    vi.mocked(getGroupById).mockResolvedValue(undefined);
-    await expect(joinGroupAction(form({ groupId: "2" }))).rejects.toThrow(
-      "not-found",
-    );
+    vi.mocked(getGroupWithMembership).mockResolvedValue(undefined);
+    await expect(
+      joinGroupAction(form({ groupId: group.groupId })),
+    ).rejects.toThrow("not-found");
     expect(createMembership).not.toHaveBeenCalled();
   });
 
   it("joins an existing group as the authenticated user", async () => {
-    await expect(joinGroupAction(form({ groupId: "2" }))).rejects.toThrow(
-      "redirect:/groups/2",
-    );
+    await expect(
+      joinGroupAction(form({ groupId: group.groupId })),
+    ).rejects.toThrow(`redirect:/groups/${group.groupId}`);
     expect(createMembership).toHaveBeenCalledWith({
       groupId: group.groupId,
       userId: user.userId,
     });
   });
 
+  it("redirects existing members instead of failing on re-join", async () => {
+    vi.mocked(getGroupWithMembership).mockResolvedValue({
+      group,
+      isMember: true,
+    });
+    await expect(
+      joinGroupAction(form({ groupId: group.groupId })),
+    ).rejects.toThrow(`redirect:/groups/${group.groupId}`);
+    expect(createMembership).not.toHaveBeenCalled();
+  });
+
   it("does not redirect successfully when membership creation fails", async () => {
     const error = new Error("write failed");
     vi.mocked(createMembership).mockRejectedValue(error);
-    await expect(joinGroupAction(form({ groupId: "2" }))).rejects.toBe(error);
+    await expect(
+      joinGroupAction(form({ groupId: group.groupId })),
+    ).rejects.toBe(error);
   });
 });

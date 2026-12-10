@@ -71,33 +71,26 @@ export async function login(state: FormState, formData: FormData) {
 
   const { username, password } = validatedFields.data;
 
-  const session = await getSession();
-
   const user = await getUserByUsername(username);
-  if (!user) {
+  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
     return {
-      errors: { username: ["User not found."] },
+      errors: { username: ["Invalid username or password."] },
     };
   }
 
-  const passwordMatch = await bcrypt.compare(password, user.passwordHash);
-  if (!passwordMatch) {
-    return {
-      errors: { password: ["Incorrect password."] },
-    };
-  }
+  const session = await getSession();
+  session.destroy();
 
-  session.username = username as string;
-  session.isLoggedIn = true;
-  await session.save();
+  const freshSession = await getSession();
+  freshSession.username = username;
+  freshSession.isLoggedIn = true;
+  await freshSession.save();
 
   revalidatePath("/dashboard");
   redirect("/dashboard");
 }
 
 export async function logout() {
-  "use server";
-
   const session = await getSession();
   session.destroy();
   revalidatePath("/");

@@ -1,52 +1,40 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { submitSongAction } from "./submissions";
 import { getCurrentUser } from "@/app/lib/auth/dal";
-import { isUserMemberOfGroup } from "@/app/lib/groups";
-import { getRoundById } from "@/app/lib/rounds";
+import { getRoundForUser } from "@/app/lib/rounds";
 import { upsertSongSubmission } from "@/app/lib/submissions";
+import {
+  makeForm,
+  makeUser,
+  TEST_GROUP_ID,
+  TEST_ROUND_ID,
+} from "@/test/factories";
 
 vi.mock("@/app/lib/auth/dal", () => ({ getCurrentUser: vi.fn() }));
-vi.mock("@/app/lib/groups", () => ({ isUserMemberOfGroup: vi.fn() }));
-vi.mock("@/app/lib/rounds", () => ({ getRoundById: vi.fn() }));
+vi.mock("@/app/lib/rounds", () => ({ getRoundForUser: vi.fn() }));
 vi.mock("@/app/lib/submissions", () => ({
   upsertSongSubmission: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({
-  redirect: (path: string) => {
-    throw new Error(`redirect:${path}`);
-  },
-  notFound: () => {
-    throw new Error("not-found");
-  },
-}));
+vi.mock("next/navigation", async () => import("@/test/next-navigation"));
 
-const user = {
-  userId: "user-1",
-  username: "alice",
-  displayName: "Alice",
-};
+const user = makeUser();
 const round = {
-  roundId: "a825e838-94ab-4b52-bf4a-abdd267d405b",
-  groupId: "3a982625-7b6e-4bf1-93b0-f12656c7ad13",
+  roundId: TEST_ROUND_ID,
+  groupId: TEST_GROUP_ID,
   name: "Round one",
   description: "Favourite tracks",
   roundNumber: 1,
   submissionDeadline: "2099-01-01",
   votingDeadline: "2099-01-03",
-  createdAt: "today",
+  createdAt: "2025-01-01T00:00:00.000Z",
 };
-const form = (songUrl = "https://soundcloud.com/artist/song") => {
-  const data = new FormData();
-  data.set("roundId", round.roundId);
-  data.set("songUrl", songUrl);
-  return data;
-};
+const form = (songUrl = "https://soundcloud.com/artist/song") =>
+  makeForm({ roundId: round.roundId, songUrl });
 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(getCurrentUser).mockResolvedValue(user);
-  vi.mocked(getRoundById).mockResolvedValue(round);
-  vi.mocked(isUserMemberOfGroup).mockResolvedValue(true);
+  vi.mocked(getRoundForUser).mockResolvedValue(round);
 });
 
 it("saves the signed-in member's song and redirects to the group", async () => {
@@ -72,7 +60,7 @@ it.each([
 });
 
 it("rejects submissions after the deadline", async () => {
-  vi.mocked(getRoundById).mockResolvedValue({
+  vi.mocked(getRoundForUser).mockResolvedValue({
     ...round,
     submissionDeadline: "2000-01-01",
   });
@@ -83,18 +71,11 @@ it("rejects submissions after the deadline", async () => {
   expect(upsertSongSubmission).not.toHaveBeenCalled();
 });
 
-it.each(["missing-round", "non-member"])(
-  "does not save a %s submission",
-  async (kind) => {
-    if (kind === "missing-round") {
-      vi.mocked(getRoundById).mockResolvedValue(undefined);
-    } else {
-      vi.mocked(isUserMemberOfGroup).mockResolvedValue(false);
-    }
+it("does not save a submission for a round the user cannot access", async () => {
+  vi.mocked(getRoundForUser).mockResolvedValue(undefined);
 
-    await expect(submitSongAction(undefined, form())).rejects.toThrow(
-      "not-found",
-    );
-    expect(upsertSongSubmission).not.toHaveBeenCalled();
-  },
-);
+  await expect(submitSongAction(undefined, form())).rejects.toThrow(
+    "not-found",
+  );
+  expect(upsertSongSubmission).not.toHaveBeenCalled();
+});

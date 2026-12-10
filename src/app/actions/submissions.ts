@@ -3,8 +3,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/lib/auth/dal";
 import { getRoundState, RoundState } from "@/app/lib/helpers";
-import { isUserMemberOfGroup } from "@/app/lib/groups";
-import { getRoundById } from "@/app/lib/rounds";
+import { getRoundForUser } from "@/app/lib/rounds";
 import { upsertSongSubmission } from "@/app/lib/submissions";
 import { type FormState, SubmitSongFormSchema } from "@/app/lib/form-schemas";
 
@@ -24,9 +23,12 @@ export async function submitSongAction(
   }
 
   const user = await getCurrentUser();
-  const round = await getRoundById(validatedFields.data.roundId);
+  const round = await getRoundForUser(
+    validatedFields.data.roundId,
+    user.userId,
+  );
 
-  if (!round || !(await isUserMemberOfGroup(round.groupId, user.userId))) {
+  if (!round) {
     notFound();
   }
 

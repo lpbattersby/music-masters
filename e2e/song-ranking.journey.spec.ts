@@ -6,19 +6,9 @@ import {
   test,
   createTestUsers,
   createTestGroups,
-  testUser,
+  dateOffset,
 } from "@/test/fixtures";
-
-const login = async (
-  page: import("@playwright/test").Page,
-  username: string,
-) => {
-  await page.goto("/login");
-  await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Password").fill(`${testUser.password}`);
-  await page.getByRole("button", { name: "Confirm" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
-};
+import { loginAs } from "@/test/e2e-helpers";
 
 test.describe("song ranking journey", () => {
   test("a member can rank a round during voting", async ({ page }) => {
@@ -28,18 +18,12 @@ test.describe("song ranking journey", () => {
     await createMembership({ userId: alice.userId, groupId: group.groupId });
     await createMembership({ userId: bob.userId, groupId: group.groupId });
 
-    const today = new Date().toISOString().slice(0, 10);
-    const dayFromToday = (days: number) => {
-      const date = new Date(`${today}T00:00:00.000Z`);
-      date.setUTCDate(date.getUTCDate() + days);
-      return date.toISOString().slice(0, 10);
-    };
     const round = await createRound({
       name: "Voting round",
       groupId: group.groupId,
       description: "Rank these",
-      submissionDeadline: dayFromToday(-1),
-      votingDeadline: dayFromToday(3),
+      submissionDeadline: dateOffset(-1),
+      votingDeadline: dateOffset(3),
     });
 
     const aliceSubmission = await upsertSongSubmission({
@@ -53,7 +37,7 @@ test.describe("song ranking journey", () => {
       songUrl: "https://soundcloud.com/example/bob",
     });
 
-    await login(page, alice.username);
+    await loginAs(page, alice.username);
     await page.goto(`/groups/${group.groupId}`);
     await expect(
       page.getByRole("heading", { name: group.name, exact: true }),

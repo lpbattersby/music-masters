@@ -4,7 +4,17 @@ import { AlbumOutlined } from "@mui/icons-material";
 import Link from "next/link";
 import ProfileMenu from "./profile-menu";
 
-export default function MMAppBar() {
+interface MMAppBarProps {
+  userId: string;
+  displayName: string;
+  avatar?: string | null;
+}
+
+export default function MMAppBar({
+  userId,
+  displayName,
+  avatar,
+}: MMAppBarProps) {
   return (
     <header className="mx-auto flex w-[calc(100%-48px)] max-w-240 items-center justify-between border-b border-outline py-5.5 min-[481px]:py-7">
       <Link
@@ -19,7 +29,7 @@ export default function MMAppBar() {
           Masters<span className="text-brand">.</span>
         </span>
       </Link>
-      <ProfileMenu />
+      <ProfileMenu userId={userId} displayName={displayName} avatar={avatar} />
     </header>
   );
 }

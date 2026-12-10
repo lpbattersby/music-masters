@@ -1,9 +1,13 @@
 "use server";
 
 import { getCurrentUser } from "@/app/lib/auth/dal";
-import { createGroup, getGroupById } from "@/app/lib/groups";
+import { createGroupWithOwner, getGroupWithMembership } from "@/app/lib/groups";
 import { createMembership } from "@/app/lib/memberships";
-import { type FormState, CreateGroupFormSchema } from "@/app/lib/form-schemas";
+import {
+  type FormState,
+  CreateGroupFormSchema,
+  JoinGroupFormSchema,
+} from "@/app/lib/form-schemas";
 import { notFound, redirect } from "next/navigation";
 
 export async function createGroupAction(
@@ -24,14 +28,9 @@ export async function createGroupAction(
   }
   const user = await getCurrentUser();
 
-  const group = await createGroup({
+  const group = await createGroupWithOwner({
     ...validatedFields.data,
     createdBy: user.userId,
-  });
-
-  await createMembership({
-    groupId: group.groupId,
-    userId: user.userId,
   });
 
   redirect(`/groups/${group.groupId}`);
@@ -40,19 +39,28 @@ export async function createGroupAction(
 export async function joinGroupAction(formData: FormData) {
   const user = await getCurrentUser();
 
-  const groupId = formData.get("groupId");
-  if (typeof groupId !== "string" || !groupId) {
-    notFound();
-  }
-  const group = await getGroupById(groupId);
-
-  if (!group) {
-    notFound();
-  }
-
-  await createMembership({
-    groupId,
-    userId: user.userId,
+  const validatedFields = JoinGroupFormSchema.safeParse({
+    groupId: formData.get("groupId"),
   });
-  redirect(`/groups/${groupId}`);
+
+  if (!validatedFields.success) {
+    notFound();
+  }
+
+  const result = await getGroupWithMembership(
+    validatedFields.data.groupId,
+    user.userId,
+  );
+
+  if (!result) {
+    notFound();
+  }
+
+  if (!result.isMember) {
+    await createMembership({
+      groupId: validatedFields.data.groupId,
+      userId: user.userId,
+    });
+  }
+  redirect(`/groups/${validatedFields.data.groupId}`);
 }

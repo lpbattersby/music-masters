@@ -1,7 +1,7 @@
 "use server";
 
 import { getCurrentUser } from "@/app/lib/auth/dal";
-import { createRound, getRoundsByGroupId } from "@/app/lib/rounds";
+import { createRound, getLatestRoundByGroupId } from "@/app/lib/rounds";
 import { getGroupById } from "@/app/lib/groups";
 import { getRoundChooser } from "@/app/lib/rankings";
 import { RoundState, getRoundState } from "@/app/lib/helpers";
@@ -32,8 +32,7 @@ export async function createRoundAction(
     notFound();
   }
 
-  const rounds = await getRoundsByGroupId(group.groupId);
-  const latestRound = rounds[0];
+  const latestRound = await getLatestRoundByGroupId(group.groupId);
 
   if (latestRound) {
     const isChooser =

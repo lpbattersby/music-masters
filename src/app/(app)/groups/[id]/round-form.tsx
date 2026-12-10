@@ -3,10 +3,18 @@
 import { createRoundAction } from "@/app/actions/rounds";
 import GeneratedForm, { type GeneratedField } from "@/app/form/generated-form";
 import { Group } from "@/app/lib/schema";
-import { findDeadline } from "@/app/lib/helpers";
 
-export default function CreateRoundForm({ group }: { group: Group }) {
-  const today = new Date();
+interface Props {
+  group: Group;
+  submissionDeadline: string;
+  votingDeadline: string;
+}
+
+export default function CreateRoundForm({
+  group,
+  submissionDeadline,
+  votingDeadline,
+}: Props) {
   const fields: GeneratedField[] = [
     { name: "name", label: "Name" },
     { name: "description", label: "Description" },
@@ -19,13 +27,7 @@ export default function CreateRoundForm({ group }: { group: Group }) {
       action={createRoundAction}
       ariaLabel="Create Round"
       fields={fields}
-      initialValues={{
-        submissionDeadline: findDeadline(group.submissionWindowDays, today),
-        votingDeadline: findDeadline(
-          group.submissionWindowDays + group.votingWindowDays,
-          today,
-        ),
-      }}
+      initialValues={{ submissionDeadline, votingDeadline }}
       hiddenFields={[{ name: "groupId", value: group.groupId }]}
       alertErrors={["groupId"]}
       alignItems="center"

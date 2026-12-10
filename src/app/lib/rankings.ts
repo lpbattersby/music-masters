@@ -18,6 +18,10 @@ export interface SubmissionVote {
   rank: number;
 }
 
+function bordaPoints(votes: SubmissionVote[], ranked: Map<string, number>) {
+  return votes.reduce((t, v) => t + ranked.get(v.userId)! - v.rank + 1, 0);
+}
+
 export async function getResultsByRoundId(
   roundId: string,
 ): Promise<RoundResult[]> {
@@ -46,11 +50,7 @@ export async function getResultsByRoundId(
 
   const results = submissions.map((submission) => {
     const votes = votesBySubmission.get(submission.submissionId) ?? [];
-    const points = votes.reduce(
-      (total, vote) =>
-        total + (rankedCountByUser.get(vote.userId) ?? 0) - vote.rank + 1,
-      0,
-    );
+    const points = bordaPoints(votes, rankedCountByUser);
     return { ...submission, points, voteCount: votes.length };
   });
 
@@ -92,19 +92,32 @@ export async function getVotesByRoundId(
   return votes;
 }
 
-export async function getRoundChooser(
+export function pickWinner(results: RoundResult[]): RoundResult | undefined {
+  return results.find((result) => result.voteCount > 0);
+}
+
+export async function getRoundChooserFromResults(
   groupId: string,
-  roundId: string,
-): Promise<string> {
-  const results = await getResultsByRoundId(roundId);
-  const winner = results.find((result) => result.voteCount > 0);
+  results: RoundResult[],
+): Promise<string | undefined> {
+  const winner = pickWinner(results);
 
   if (winner) {
     return winner.userId;
   }
 
   const group = await getGroupById(groupId);
-  return group?.createdBy ?? "";
+  return group?.createdBy;
+}
+
+export async function getRoundChooser(
+  groupId: string,
+  roundId: string,
+): Promise<string | undefined> {
+  return getRoundChooserFromResults(
+    groupId,
+    await getResultsByRoundId(roundId),
+  );
 }
 
 export async function getRankingByRoundAndUser(
@@ -129,6 +142,7 @@ export async function saveRanking(input: {
   submissionIds: string[];
 }): Promise<void> {
   const db = await getDb();
+  const submissionIds = [...new Set(input.submissionIds)];
   await db.transaction(async (tx) => {
     await tx
       .delete(songRankings)
@@ -139,9 +153,9 @@ export async function saveRanking(input: {
         ),
       );
 
-    if (input.submissionIds.length > 0) {
+    if (submissionIds.length > 0) {
       await tx.insert(songRankings).values(
-        input.submissionIds.map((submissionId, index) => ({
+        submissionIds.map((submissionId, index) => ({
           submissionId,
           roundId: input.roundId,
           userId: input.userId,

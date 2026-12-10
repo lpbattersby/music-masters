@@ -3,7 +3,6 @@
 import {
   useActionState,
   useState,
-  type ElementType,
   type HTMLInputTypeAttribute,
   type ReactNode,
 } from "react";
@@ -29,7 +28,6 @@ export interface GeneratedField {
   autoComplete?: string;
   endAdornment?: ReactNode;
   helperText?: (errors: string[]) => ReactNode;
-  helperTextComponent?: ElementType;
   onChange?: (value: string) => void;
 }
 
@@ -44,6 +42,8 @@ interface Props {
   footer?: ReactNode;
   alignItems?: "center" | "stretch";
   buttonFullWidth?: boolean;
+  maxWidth?: number;
+  children?: ReactNode;
 }
 
 export default function GeneratedForm({
@@ -57,6 +57,8 @@ export default function GeneratedForm({
   footer,
   alignItems,
   buttonFullWidth = false,
+  maxWidth,
+  children,
 }: Props) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     action,
@@ -74,8 +76,9 @@ export default function GeneratedForm({
       aria-label={ariaLabel}
       action={formAction}
       spacing={3}
-      sx={{ alignItems }}
+      sx={{ alignItems, ...(maxWidth && { maxWidth }) }}
     >
+      {children}
       {hiddenFields.map(({ name, value }) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -101,9 +104,7 @@ export default function GeneratedForm({
             autoComplete={field.autoComplete}
             fullWidth
             error={!!errors?.length}
-            helperText={
-              field.helperText ? field.helperText(errors ?? []) : errors
-            }
+            helperText={field.helperText?.(errors ?? []) ?? errors}
             value={values[field.name] ?? ""}
             onChange={(event) => {
               setValues((current) => ({
@@ -116,9 +117,7 @@ export default function GeneratedForm({
               ...(field.endAdornment && {
                 input: { endAdornment: field.endAdornment },
               }),
-              ...(field.helperTextComponent && {
-                formHelperText: { component: field.helperTextComponent },
-              }),
+              formHelperText: { component: "div" },
             }}
           />
         );

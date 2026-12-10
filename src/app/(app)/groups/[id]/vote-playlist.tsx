@@ -21,26 +21,24 @@ import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
-import Typography from "@mui/material/Typography";
 import type { SongWithSubmitter } from "@/app/lib/submissions";
 import type { FormState } from "@/app/lib/form-schemas";
 import { saveRankingAction } from "@/app/actions/rankings";
+import DeadlineCaption from "./deadline-caption";
 import SongPlaylist from "./song-playlist";
 
 interface Props {
   roundId: string;
   songs: SongWithSubmitter[];
   initialOrder: string[];
-  deadlineRelative: string;
-  deadlineDate: string;
+  deadline: string;
 }
 
 export function VotingSection({
   roundId,
   songs,
   initialOrder,
-  deadlineRelative,
-  deadlineDate,
+  deadline,
 }: Props) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     saveRankingAction,
@@ -105,15 +103,7 @@ export function VotingSection({
           onClick={startRanking}
           sx={{ width: "100%" }}
         >
-          Vote{" "}
-          <Typography
-            component="span"
-            variant="caption"
-            color="text.secondary"
-            sx={{ paddingLeft: 1 }}
-          >
-            Due {deadlineRelative} • {deadlineDate}
-          </Typography>
+          Vote <DeadlineCaption deadline={deadline} />
         </Button>
       )}
       {isRanking && (

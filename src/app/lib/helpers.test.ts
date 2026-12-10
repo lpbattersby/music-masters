@@ -9,7 +9,7 @@ const round = {
   roundNumber: 1,
   submissionDeadline: "2025-01-01",
   votingDeadline: "2025-01-03",
-  createdAt: "today",
+  createdAt: "2025-01-01T00:00:00.000Z",
 };
 
 it.each([

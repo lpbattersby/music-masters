@@ -1,96 +1,78 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { saveRankingAction } from "./rankings";
 import { getCurrentUser } from "@/app/lib/auth/dal";
-import { isUserMemberOfGroup } from "@/app/lib/groups";
-import { getRoundById } from "@/app/lib/rounds";
+import { getRoundForUser } from "@/app/lib/rounds";
 import {
   getSongSubmissionByRoundAndUser,
   getSubmissionsByRoundId,
 } from "@/app/lib/submissions";
 import { saveRanking } from "@/app/lib/rankings";
+import {
+  makeForm,
+  makeUser,
+  TEST_GROUP_ID,
+  TEST_ROUND_ID,
+} from "@/test/factories";
 
 vi.mock("@/app/lib/auth/dal", () => ({ getCurrentUser: vi.fn() }));
-vi.mock("@/app/lib/groups", () => ({ isUserMemberOfGroup: vi.fn() }));
-vi.mock("@/app/lib/rounds", () => ({ getRoundById: vi.fn() }));
+vi.mock("@/app/lib/rounds", () => ({ getRoundForUser: vi.fn() }));
 vi.mock("@/app/lib/submissions", () => ({
   getSongSubmissionByRoundAndUser: vi.fn(),
   getSubmissionsByRoundId: vi.fn(),
 }));
 vi.mock("@/app/lib/rankings", () => ({ saveRanking: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  notFound: () => {
-    throw new Error("not-found");
-  },
-}));
+vi.mock("next/navigation", async () => import("@/test/next-navigation"));
 
-const user = {
-  userId: "user-1",
-  username: "alice",
-  displayName: "Alice",
-};
+const SUB_ONE = "11111111-1111-4111-8111-111111111111";
+const SUB_TWO = "22222222-2222-4222-8222-222222222222";
+const SUB_UNKNOWN = "33333333-3333-4333-8333-333333333333";
+
+const user = makeUser();
 const votingRound = {
-  roundId: "a825e838-94ab-4b52-bf4a-abdd267d405b",
-  groupId: "3a982625-7b6e-4bf1-93b0-f12656c7ad13",
+  roundId: TEST_ROUND_ID,
+  groupId: TEST_GROUP_ID,
   name: "Round one",
   description: "Favourite tracks",
   roundNumber: 1,
   submissionDeadline: "2000-01-01",
   votingDeadline: "2099-01-03",
-  createdAt: "today",
+  createdAt: "2025-01-01T00:00:00.000Z",
 };
 const submissions = [
   {
-    submissionId: "11111111-1111-4111-8111-111111111111",
+    submissionId: SUB_ONE,
     roundId: votingRound.roundId,
     userId: "user-1",
     songUrl: "https://soundcloud.com/artist/one",
     displayName: "Alice",
   },
   {
-    submissionId: "22222222-2222-4222-8222-222222222222",
+    submissionId: SUB_TWO,
     roundId: votingRound.roundId,
     userId: "user-2",
     songUrl: "https://soundcloud.com/artist/two",
     displayName: "Bob",
   },
 ];
-const form = (submissionIds: string[], roundId = votingRound.roundId) => {
-  const data = new FormData();
-  data.set("roundId", roundId);
-  submissionIds.forEach((submissionId) =>
-    data.append("submissionIds", submissionId),
-  );
-  return data;
-};
+const form = (submissionIds: string[], roundId = votingRound.roundId) =>
+  makeForm({ roundId, submissionIds });
 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(getCurrentUser).mockResolvedValue(user);
-  vi.mocked(getRoundById).mockResolvedValue(votingRound);
-  vi.mocked(isUserMemberOfGroup).mockResolvedValue(true);
+  vi.mocked(getRoundForUser).mockResolvedValue(votingRound);
   vi.mocked(getSubmissionsByRoundId).mockResolvedValue(submissions);
   vi.mocked(getSongSubmissionByRoundAndUser).mockResolvedValue(undefined);
 });
 
 it("saves a ranking that covers every submission for a non-submitter", async () => {
-  expect(
-    await saveRankingAction(
-      undefined,
-      form([
-        "11111111-1111-4111-8111-111111111111",
-        "22222222-2222-4222-8222-222222222222",
-      ]),
-    ),
-  ).toEqual({
+  expect(await saveRankingAction(undefined, form([SUB_ONE, SUB_TWO]))).toEqual({
     message: "Rankings saved.",
   });
   expect(saveRanking).toHaveBeenCalledWith({
     roundId: votingRound.roundId,
     userId: user.userId,
-    submissionIds: [
-      "11111111-1111-4111-8111-111111111111",
-      "22222222-2222-4222-8222-222222222222",
-    ],
+    submissionIds: [SUB_ONE, SUB_TWO],
   });
 });
 
@@ -98,28 +80,16 @@ it("requires ranking every song except the voter's own submission", async () => 
   vi.mocked(getSongSubmissionByRoundAndUser).mockResolvedValue(submissions[0]);
 
   expect(
-    await saveRankingAction(
-      undefined,
-      form([
-        "11111111-1111-4111-8111-111111111111",
-        "22222222-2222-4222-8222-222222222222",
-      ]),
-    ),
+    await saveRankingAction(undefined, form([SUB_ONE, SUB_TWO])),
   ).toHaveProperty("errors.submissionIds");
-  expect(
-    await saveRankingAction(
-      undefined,
-      form(["11111111-1111-4111-8111-111111111111"]),
-    ),
-  ).toHaveProperty("errors.submissionIds");
+  expect(await saveRankingAction(undefined, form([SUB_ONE]))).toHaveProperty(
+    "errors.submissionIds",
+  );
   expect(saveRanking).not.toHaveBeenCalled();
 
-  expect(
-    await saveRankingAction(
-      undefined,
-      form(["22222222-2222-4222-8222-222222222222"]),
-    ),
-  ).toEqual({ message: "Rankings saved." });
+  expect(await saveRankingAction(undefined, form([SUB_TWO]))).toEqual({
+    message: "Rankings saved.",
+  });
 });
 
 it("rejects rankings with missing, duplicated, or unknown submissions", async () => {
@@ -127,62 +97,31 @@ it("rejects rankings with missing, duplicated, or unknown submissions", async ()
     "errors.submissionIds",
   );
   expect(
-    await saveRankingAction(
-      undefined,
-      form([
-        "11111111-1111-4111-8111-111111111111",
-        "11111111-1111-4111-8111-111111111111",
-      ]),
-    ),
+    await saveRankingAction(undefined, form([SUB_ONE, SUB_ONE])),
   ).toHaveProperty("errors.submissionIds");
   expect(
-    await saveRankingAction(
-      undefined,
-      form([
-        "11111111-1111-4111-8111-111111111111",
-        "33333333-3333-4333-8333-333333333333",
-      ]),
-    ),
+    await saveRankingAction(undefined, form([SUB_ONE, SUB_UNKNOWN])),
   ).toHaveProperty("errors.submissionIds");
   expect(saveRanking).not.toHaveBeenCalled();
 });
 
 it("rejects rankings outside the voting window", async () => {
-  vi.mocked(getRoundById).mockResolvedValue({
+  vi.mocked(getRoundForUser).mockResolvedValue({
     ...votingRound,
     votingDeadline: "2000-01-02",
   });
 
   expect(
-    await saveRankingAction(
-      undefined,
-      form([
-        "11111111-1111-4111-8111-111111111111",
-        "22222222-2222-4222-8222-222222222222",
-      ]),
-    ),
+    await saveRankingAction(undefined, form([SUB_ONE, SUB_TWO])),
   ).toHaveProperty("errors.submissionIds");
   expect(saveRanking).not.toHaveBeenCalled();
 });
 
-it.each(["missing-round", "non-member"])(
-  "does not save a %s ranking",
-  async (kind) => {
-    if (kind === "missing-round") {
-      vi.mocked(getRoundById).mockResolvedValue(undefined);
-    } else {
-      vi.mocked(isUserMemberOfGroup).mockResolvedValue(false);
-    }
+it("does not save a ranking for a round the user cannot access", async () => {
+  vi.mocked(getRoundForUser).mockResolvedValue(undefined);
 
-    await expect(
-      saveRankingAction(
-        undefined,
-        form([
-          "11111111-1111-4111-8111-111111111111",
-          "22222222-2222-4222-8222-222222222222",
-        ]),
-      ),
-    ).rejects.toThrow("not-found");
-    expect(saveRanking).not.toHaveBeenCalled();
-  },
-);
+  await expect(
+    saveRankingAction(undefined, form([SUB_ONE, SUB_TWO])),
+  ).rejects.toThrow("not-found");
+  expect(saveRanking).not.toHaveBeenCalled();
+});

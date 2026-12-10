@@ -16,6 +16,7 @@ export const users = sqliteTable("users", {
   username: text("username").notNull().unique(),
   displayName: text("display_name").notNull(),
   passwordHash: text("password_hash").notNull(),
+  avatar: text("avatar"),
   createdAt: text("created_at")
     .notNull()
     .default(sql`(datetime('now'))`),
@@ -144,19 +145,11 @@ export const songRankings = sqliteTable(
 );
 
 export type User = typeof users.$inferSelect;
-export type NewUser = typeof users.$inferInsert;
 
 export type Group = typeof groups.$inferSelect;
-export type NewGroup = typeof groups.$inferInsert;
 
 export type Membership = typeof memberships.$inferSelect;
-export type NewMembership = typeof memberships.$inferInsert;
 
 export type Round = typeof rounds.$inferSelect;
-export type NewRound = typeof rounds.$inferInsert;
 
 export type SongSubmission = typeof songSubmissions.$inferSelect;
-export type NewSongSubmission = typeof songSubmissions.$inferInsert;
-
-export type SongRanking = typeof songRankings.$inferSelect;
-export type NewSongRanking = typeof songRankings.$inferInsert;

@@ -3,18 +3,17 @@
 import Accordion from "@mui/material/Accordion";
 import AccordionSummary from "@mui/material/AccordionSummary";
 import AccordionDetails from "@mui/material/AccordionDetails";
-import Avatar from "@mui/material/Avatar";
 import Divider from "@mui/material/Divider";
 import List from "@mui/material/List";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import MusicNoteIcon from "@mui/icons-material/MusicNote";
 import type { RoundResult, SubmissionVote } from "@/app/lib/rankings";
 import {
-  formatTrackTitle,
+  cleanTrackTitle,
   useSoundCloudMetadata,
 } from "../../use-soundcloud-metadata";
+import { TrackMeta } from "../../track-meta";
 
 const ordinal = (rank: number): string => {
   const remainder = rank % 100;
@@ -31,6 +30,9 @@ const ordinal = (rank: number): string => {
   }
 };
 
+const plural = (count: number, word: string): string =>
+  `${count} ${word}${count === 1 ? "" : "s"}`;
+
 interface ResultTrackProps {
   result: RoundResult;
   rank: number;
@@ -38,12 +40,8 @@ interface ResultTrackProps {
 
 function ResultTrack({ result, rank }: ResultTrackProps) {
   const metadata = useSoundCloudMetadata(result.songUrl);
-  const pointsLabel =
-    result.points === 1 ? "1 point" : `${result.points} points`;
-  const votesLabel =
-    result.voteCount === 1
-      ? `${result.voteCount} vote`
-      : `${result.voteCount} votes`;
+  const pointsLabel = plural(result.points, "point");
+  const votesLabel = plural(result.voteCount, "vote");
 
   return (
     <Stack sx={{ width: "100%" }}>
@@ -55,25 +53,12 @@ function ResultTrack({ result, rank }: ResultTrackProps) {
         >
           {rank}.
         </Typography>
-        <Avatar
-          src={metadata.thumbnailUrl || undefined}
-          sx={{ width: 40, height: 40, mr: 2 }}
-        >
-          {!metadata.thumbnailUrl && <MusicNoteIcon />}
-        </Avatar>
-        <Stack sx={{ flexGrow: 1, minWidth: 0 }}>
-          <Typography variant="body2" noWrap>
-            {formatTrackTitle(metadata, result.songUrl)}
-          </Typography>
-          {metadata.artistName && (
-            <Typography variant="body2" color="text.secondary" noWrap>
-              {metadata.artistName}
-            </Typography>
-          )}
-          <Typography variant="body2" color="text.disabled">
-            {result.displayName}
-          </Typography>
-        </Stack>
+        <TrackMeta
+          metadata={metadata}
+          title={cleanTrackTitle(metadata, result.songUrl)}
+          artistName={metadata.artistName}
+          displayName={result.displayName}
+        />
       </Stack>
       <Stack
         direction="row"
