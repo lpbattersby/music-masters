@@ -18,7 +18,9 @@ export async function getSongSubmissionByRoundAndUser(
 export interface SongWithSubmitter {
   submissionId: string;
   songUrl: string;
+  userId: string;
   displayName: string;
+  avatar: string | null;
 }
 
 export async function getSubmissionsByRoundId(
@@ -29,7 +31,9 @@ export async function getSubmissionsByRoundId(
     .select({
       submissionId: songSubmissions.submissionId,
       songUrl: songSubmissions.songUrl,
+      userId: songSubmissions.userId,
       displayName: users.displayName,
+      avatar: users.avatar,
     })
     .from(songSubmissions)
     .innerJoin(users, eq(songSubmissions.userId, users.userId))

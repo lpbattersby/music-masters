@@ -45,6 +45,7 @@ const submissions = [
     userId: "user-1",
     songUrl: "https://soundcloud.com/artist/one",
     displayName: "Alice",
+    avatar: null,
   },
   {
     submissionId: SUB_TWO,
@@ -52,6 +53,7 @@ const submissions = [
     userId: "user-2",
     songUrl: "https://soundcloud.com/artist/two",
     displayName: "Bob",
+    avatar: null,
   },
 ];
 const form = (submissionIds: string[], roundId = votingRound.roundId) =>

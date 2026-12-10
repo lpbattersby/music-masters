@@ -15,7 +15,14 @@ export interface RoundResult {
 export interface SubmissionVote {
   userId: string;
   displayName: string;
+  avatar: string | null;
   rank: number;
+}
+
+export interface RoundVoter {
+  userId: string;
+  displayName: string;
+  avatar: string | null;
 }
 
 function bordaPoints(votes: SubmissionVote[], ranked: Map<string, number>) {
@@ -71,6 +78,7 @@ export async function getVotesByRoundId(
       submissionId: songRankings.submissionId,
       userId: songRankings.userId,
       displayName: users.displayName,
+      avatar: users.avatar,
       rank: songRankings.rank,
     })
     .from(songRankings)
@@ -84,12 +92,40 @@ export async function getVotesByRoundId(
     submissionVotes.push({
       userId: row.userId,
       displayName: row.displayName,
+      avatar: row.avatar,
       rank: row.rank,
     });
     votes.set(row.submissionId, submissionVotes);
   }
 
   return votes;
+}
+
+export async function getVotersByRoundId(
+  roundId: string,
+): Promise<RoundVoter[]> {
+  const db = await getDb();
+  const rows = await db
+    .select({
+      userId: songRankings.userId,
+      displayName: users.displayName,
+      avatar: users.avatar,
+    })
+    .from(songRankings)
+    .innerJoin(users, eq(songRankings.userId, users.userId))
+    .where(eq(songRankings.roundId, roundId))
+    .orderBy(asc(users.displayName));
+
+  const voters = new Map<string, RoundVoter>();
+  for (const row of rows) {
+    voters.set(row.userId, {
+      userId: row.userId,
+      displayName: row.displayName,
+      avatar: row.avatar,
+    });
+  }
+
+  return [...voters.values()];
 }
 
 export function pickWinner(results: RoundResult[]): RoundResult | undefined {

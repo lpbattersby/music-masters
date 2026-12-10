@@ -42,6 +42,13 @@ test.describe("song ranking journey", () => {
     await expect(
       page.getByRole("heading", { name: group.name, exact: true }),
     ).toBeVisible();
+    // No voted indicators before anyone has ranked.
+    await expect(
+      page.getByRole("group", { name: "Voted" }).getByTitle("Test User"),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("group", { name: "Yet to vote" }).getByTitle("Test User"),
+    ).toHaveCount(2);
 
     const voteButton = page.getByRole("button", { name: /^Vote/ });
     await expect(voteButton).toBeVisible();
@@ -73,6 +80,13 @@ test.describe("song ranking journey", () => {
     await expect(
       page.getByRole("heading", { name: group.name, exact: true }),
     ).toBeVisible();
+    // The voting status shows alice as having voted; bob has not.
+    await expect(
+      page.getByRole("group", { name: "Voted" }).getByTitle("Test User"),
+    ).toHaveCount(1);
+    await expect(
+      page.getByRole("group", { name: "Yet to vote" }).getByTitle("Test User"),
+    ).toHaveCount(1);
     await voteButton.click();
     await expect(page.getByText("Rankings saved.")).toHaveCount(0);
     // The previously saved ranking is restored when ranking mode reopens.

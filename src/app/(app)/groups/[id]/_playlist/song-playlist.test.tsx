@@ -76,17 +76,23 @@ const songs: SongWithSubmitter[] = [
   {
     submissionId: "sub-1",
     songUrl: "https://soundcloud.com/artist/song-1",
+    userId: "user-1",
     displayName: "Alice",
+    avatar: null,
   },
   {
     submissionId: "sub-2",
     songUrl: "https://soundcloud.com/artist/song-2",
+    userId: "user-2",
     displayName: "Bob",
+    avatar: null,
   },
   {
     submissionId: "sub-3",
     songUrl: "https://soundcloud.com/artist/song-3",
+    userId: "user-3",
     displayName: "Charlie",
+    avatar: null,
   },
 ];
 
@@ -390,10 +396,5 @@ describe("SongPlaylist SoundCloud widget wiring", () => {
   it("shows empty state when no songs", () => {
     render(<SongPlaylist songs={[]} revealNames={true} />);
     expect(screen.getByText("No songs in the playlist yet.")).toBeTruthy();
-  });
-
-  it("shows track count in header", () => {
-    render(<SongPlaylist songs={songs} revealNames={true} />);
-    expect(screen.getByText("3 songs")).toBeTruthy();
   });
 });

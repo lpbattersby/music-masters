@@ -39,9 +39,7 @@ test.describe("song playlist", () => {
     await loginAs(page, user.username);
     await page.goto(`/groups/${group.groupId}`);
 
-    const songsList = page
-      .getByRole("heading", { name: "Songs" })
-      .locator("xpath=following-sibling::ul");
+    const songsList = page.getByRole("list", { name: "Songs" });
     await expect(songsList).toBeVisible();
     await expect(
       songsList.getByText(user.displayName, { exact: true }),
@@ -70,9 +68,7 @@ test.describe("song playlist", () => {
     await loginAs(page, user.username);
     await page.goto(`/groups/${group.groupId}`);
 
-    const songsList = page
-      .getByRole("heading", { name: "Songs" })
-      .locator("xpath=following-sibling::ul");
+    const songsList = page.getByRole("list", { name: "Songs" });
     await expect(songsList).toBeVisible();
     await expect(
       songsList.getByText(user.displayName, { exact: true }),
@@ -157,9 +153,7 @@ test.describe("song playlist", () => {
     await loginAs(page, user.username);
     await page.goto(`/groups/${group.groupId}`);
 
-    const songsList = page
-      .getByRole("heading", { name: "Songs" })
-      .locator("xpath=following-sibling::ul");
+    const songsList = page.getByRole("list", { name: "Songs" });
     await expect(songsList).toBeVisible();
 
     const slider = page.getByRole("slider");

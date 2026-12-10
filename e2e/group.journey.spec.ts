@@ -77,10 +77,7 @@ test.describe("create group journey", () => {
       page.getByRole("navigation", { name: "Main navigation" }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("heading", { name: "Current round" }),
-    ).toBeVisible();
-    await expect(
-      page.getByText("No round yet.", { exact: true }),
+      page.getByRole("heading", { name: "No round yet." }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Create round", exact: true }),
@@ -201,10 +198,7 @@ test.describe("create round journey", () => {
     ).toBeVisible();
 
     await expect(
-      page.getByRole("heading", { name: "Current round" }),
-    ).toBeVisible();
-    await expect(
-      page.getByText("No round yet.", { exact: true }),
+      page.getByRole("heading", { name: "No round yet." }),
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Create round" }).click();
@@ -251,7 +245,12 @@ test.describe("create round journey", () => {
     await page.getByRole("button", { name: "Confirm" }).click();
 
     await expect(page).toHaveURL(`/groups/${group.groupId}`);
-    await expect(page.getByText("Round one | Favourite tracks")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Round one", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Favourite tracks", { exact: true }),
+    ).toBeVisible();
 
     await page.goto("/dashboard");
     await expect(

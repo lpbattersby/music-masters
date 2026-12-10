@@ -20,6 +20,11 @@ test.describe("song submission journey", () => {
       page.getByRole("heading", { name: group.name, exact: true }),
     ).toBeVisible();
     await expect(
+      page
+        .getByRole("group", { name: "Yet to submit" })
+        .getByTitle("Test User"),
+    ).toBeVisible();
+    await expect(
       page.getByRole("button", { name: /Submit Song/ }),
     ).toBeVisible();
     await page.getByRole("button", { name: /Submit Song/ }).click();
@@ -30,6 +35,9 @@ test.describe("song submission journey", () => {
       .getByLabel("SoundCloud URL")
       .fill("https://soundcloud.com/example");
     await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(
+      page.getByRole("group", { name: "Submitted" }).getByTitle("Test User"),
+    ).toBeVisible();
     // After a successful submission the round is still in the submitting
     // window, so the submit button remains available for replacing the song.
     await expect(

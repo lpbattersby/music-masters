@@ -105,7 +105,10 @@ test.describe("round results journey", () => {
     await dialog.getByRole("button", { name: "Confirm" }).click();
 
     await expect(page).toHaveURL(`/groups/${group.groupId}`);
-    await expect(page.getByText("Round three | Third round")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Round three", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("Third round", { exact: true })).toBeVisible();
 
     const pastRounds = page.locator('[aria-labelledby="past-rounds-title"]');
     await expect(
@@ -145,9 +148,8 @@ test.describe("round results journey", () => {
     ).toBeVisible();
 
     await resultsList.getByRole("button", { name: /example\/alice/ }).click();
-    await expect(
-      resultsList.getByText(`${bob.displayName}: 1st`, { exact: true }),
-    ).toBeVisible();
+    await expect(resultsList.getByText("1st", { exact: true })).toBeVisible();
+    await expect(resultsList.getByTitle(bob.displayName)).toBeVisible();
 
     await expect(
       page.getByRole("button", { name: "Create Next Round", exact: true }),

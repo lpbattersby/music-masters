@@ -52,7 +52,7 @@ it("shows members, invite and an enabled round control to the creator", async ()
     await screen.findByRole("heading", { name: "Music club", level: 1 }),
   ).toBeVisible();
   expect(
-    await screen.findByRole("heading", { name: "Current round", level: 2 }),
+    await screen.findByRole("heading", { name: "No round yet.", level: 2 }),
   ).toBeVisible();
   expect(
     await screen.findByRole("heading", { name: "Members", level: 2 }),

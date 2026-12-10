@@ -5,6 +5,7 @@ import {
   getResultsByRoundId,
   getRoundChooser,
   getVotesByRoundId,
+  getVotersByRoundId,
   saveRanking,
 } from "./rankings";
 import { setupInMemoryDb } from "@/test/db";
@@ -293,13 +294,34 @@ describe("results", () => {
     const votes = await getVotesByRoundId(tieRoundId);
 
     expect(votes.get("sub-x")).toEqual([
-      { userId: "erin", displayName: "Erin", rank: 1 },
-      { userId: "frank", displayName: "Frank", rank: 2 },
+      { userId: "erin", displayName: "Erin", avatar: null, rank: 1 },
+      { userId: "frank", displayName: "Frank", avatar: null, rank: 2 },
     ]);
     expect(votes.get("sub-y")).toEqual([
-      { userId: "frank", displayName: "Frank", rank: 1 },
-      { userId: "erin", displayName: "Erin", rank: 2 },
+      { userId: "frank", displayName: "Frank", avatar: null, rank: 1 },
+      { userId: "erin", displayName: "Erin", avatar: null, rank: 2 },
     ]);
+  });
+
+  it("returns distinct voters for a round", async () => {
+    const voters = await getVotersByRoundId(tieRoundId);
+
+    expect(voters.map((voter) => voter.userId)).toEqual([
+      "alice",
+      "bob",
+      "dave",
+      "erin",
+      "frank",
+    ]);
+    expect(voters[3]).toEqual({
+      userId: "erin",
+      displayName: "Erin",
+      avatar: null,
+    });
+  });
+
+  it("returns no voters for a round without rankings", async () => {
+    expect(await getVotersByRoundId(unrankedRoundId)).toEqual([]);
   });
 
   it("returns no votes for a round without rankings", async () => {

@@ -14,6 +14,7 @@ import {
   useSoundCloudMetadata,
 } from "@/app/soundcloud/use-metadata";
 import { TrackMeta } from "@/app/soundcloud/track-meta";
+import UserAvatar from "@/app/components/user-avatar";
 
 const ordinal = (rank: number): string => {
   const remainder = rank % 100;
@@ -77,6 +78,43 @@ function ResultTrack({ result, rank }: ResultTrackProps) {
   );
 }
 
+function VoteRankChart({ votes }: { votes: SubmissionVote[] }) {
+  const maxRank = Math.max(...votes.map((vote) => vote.rank));
+
+  return (
+    <Stack spacing={1} sx={{ width: "100%" }}>
+      {Array.from({ length: maxRank }, (_, index) => index + 1).map((rank) => (
+        <Stack
+          key={rank}
+          direction="row"
+          spacing={1}
+          sx={{ alignItems: "center" }}
+        >
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ minWidth: 40 }}
+          >
+            {ordinal(rank)}
+          </Typography>
+          {votes
+            .filter((vote) => vote.rank === rank)
+            .map((vote) => (
+              <span key={vote.userId} title={vote.displayName}>
+                <UserAvatar
+                  userId={vote.userId}
+                  displayName={vote.displayName}
+                  avatar={vote.avatar}
+                  size={28}
+                />
+              </span>
+            ))}
+        </Stack>
+      ))}
+    </Stack>
+  );
+}
+
 interface Props {
   results: RoundResult[];
   votesBySubmission: Record<string, SubmissionVote[]>;
@@ -106,11 +144,7 @@ export default function RoundResultsList({
                   Nobody ranked this song.
                 </Typography>
               ) : (
-                votes.map((vote) => (
-                  <Typography key={vote.userId}>
-                    {vote.displayName}: {ordinal(vote.rank)}
-                  </Typography>
-                ))
+                <VoteRankChart votes={votes} />
               )}
             </AccordionDetails>
           </Accordion>

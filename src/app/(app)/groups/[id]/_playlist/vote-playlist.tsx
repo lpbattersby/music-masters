@@ -19,7 +19,6 @@ import {
 } from "@dnd-kit/sortable";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
-import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
 import type { SongWithSubmitter } from "@/app/lib/submissions";
 import type { FormState } from "@/app/lib/form-schemas";
@@ -147,30 +146,21 @@ export function VotingSection({
         </Alert>
       )}
       {isRanking ? (
-        <>
-          <Divider />
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={order}
-              strategy={verticalListSortingStrategy}
-            >
-              <SongPlaylist
-                songs={songs}
-                revealNames={false}
-                ranking={{ order }}
-              />
-            </SortableContext>
-          </DndContext>
-        </>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext items={order} strategy={verticalListSortingStrategy}>
+            <SongPlaylist
+              songs={songs}
+              revealNames={false}
+              ranking={{ order }}
+            />
+          </SortableContext>
+        </DndContext>
       ) : (
-        <>
-          <Divider />
-          <SongPlaylist songs={songs} revealNames={false} />
-        </>
+        <SongPlaylist songs={songs} revealNames={false} />
       )}
     </Stack>
   );

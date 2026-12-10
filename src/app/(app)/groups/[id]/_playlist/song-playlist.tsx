@@ -1,14 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  Box,
-  CardContent,
-  List,
-  Stack,
-  Typography,
-  Divider,
-} from "@mui/material";
+import { Box, CardContent, List, Typography, Divider } from "@mui/material";
 import type { SongWithSubmitter } from "@/app/lib/submissions";
 import { WidgetEvents } from "@/app/soundcloud/widget-api";
 import { useSoundCloudWidget } from "@/app/soundcloud/use-widget";
@@ -48,14 +41,7 @@ function PlaylistShell({
 }) {
   return (
     <Box sx={{ borderRadius: 1, m: 0, p: 0, bgcolor: "background.paper" }}>
-      <CardContent sx={{ p: 0 }}>
-        <Stack>
-          <Typography variant="h3" component="h2">
-            Songs
-          </Typography>
-          {children}
-        </Stack>
-      </CardContent>
+      <CardContent sx={{ p: 0 }}>{children}</CardContent>
       {iframe}
     </Box>
   );
@@ -282,7 +268,7 @@ export default function SongPlaylist({ songs, revealNames, ranking }: Props) {
   if (songs.length === 0) {
     return (
       <PlaylistShell>
-        <Typography sx={{ mt: 2 }}>No songs in the playlist yet.</Typography>
+        <Typography sx={{ m: 2 }}>No songs in the playlist yet.</Typography>
       </PlaylistShell>
     );
   }
@@ -309,10 +295,7 @@ export default function SongPlaylist({ songs, revealNames, ranking }: Props) {
         />
       }
     >
-      <Typography variant="body2" color="text.secondary">
-        {songs.length} songs
-      </Typography>
-      <List dense sx={{ mt: 2, p: 0 }}>
+      <List dense aria-label="Songs" sx={{ p: 0 }}>
         {(ranking ? ranking.order : songs).map((idOrSong, displayIndex) => {
           const entry = songById.get(
             typeof idOrSong === "string" ? idOrSong : idOrSong.submissionId,
