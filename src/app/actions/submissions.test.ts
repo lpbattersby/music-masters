@@ -2,7 +2,10 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { submitSongAction } from "./submissions";
 import { getCurrentUser } from "@/app/lib/auth/dal";
 import { getRoundForUser } from "@/app/lib/rounds";
-import { upsertSongSubmission } from "@/app/lib/submissions";
+import {
+  getSongSubmissionByRoundAndUrl,
+  upsertSongSubmission,
+} from "@/app/lib/submissions";
 import {
   makeForm,
   makeUser,
@@ -13,6 +16,7 @@ import {
 vi.mock("@/app/lib/auth/dal", () => ({ getCurrentUser: vi.fn() }));
 vi.mock("@/app/lib/rounds", () => ({ getRoundForUser: vi.fn() }));
 vi.mock("@/app/lib/submissions", () => ({
+  getSongSubmissionByRoundAndUrl: vi.fn(),
   upsertSongSubmission: vi.fn(),
 }));
 vi.mock("next/navigation", async () => import("@/test/next-navigation"));
@@ -57,6 +61,34 @@ it.each([
     "errors.songUrl",
   );
   expect(upsertSongSubmission).not.toHaveBeenCalled();
+});
+
+it("rejects a song another member already submitted in the round", async () => {
+  vi.mocked(getSongSubmissionByRoundAndUrl).mockResolvedValue({
+    submissionId: "submission-1",
+    userId: "other-user",
+    roundId: round.roundId,
+    songUrl: "https://soundcloud.com/artist/song",
+  });
+
+  expect(await submitSongAction(undefined, form())).toEqual({
+    errors: { songUrl: ["This song has already been chosen."] },
+  });
+  expect(upsertSongSubmission).not.toHaveBeenCalled();
+});
+
+it("allows a member to resubmit their own song", async () => {
+  vi.mocked(getSongSubmissionByRoundAndUrl).mockResolvedValue({
+    submissionId: "submission-1",
+    userId: user.userId,
+    roundId: round.roundId,
+    songUrl: "https://soundcloud.com/artist/song",
+  });
+
+  await expect(submitSongAction(undefined, form())).rejects.toThrow(
+    `redirect:/groups/${round.groupId}`,
+  );
+  expect(upsertSongSubmission).toHaveBeenCalledOnce();
 });
 
 it("rejects submissions after the deadline", async () => {

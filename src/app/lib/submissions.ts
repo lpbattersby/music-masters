@@ -15,6 +15,19 @@ export async function getSongSubmissionByRoundAndUser(
   });
 }
 
+export async function getSongSubmissionByRoundAndUrl(
+  roundId: string,
+  songUrl: string,
+): Promise<SongSubmission | undefined> {
+  const db = await getDb();
+  return db.query.songSubmissions.findFirst({
+    where: and(
+      eq(songSubmissions.roundId, roundId),
+      eq(songSubmissions.songUrl, songUrl),
+    ),
+  });
+}
+
 export interface SongWithSubmitter {
   submissionId: string;
   songUrl: string;

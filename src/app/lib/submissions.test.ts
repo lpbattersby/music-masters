@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import * as schema from "./schema";
 import {
+  getSongSubmissionByRoundAndUrl,
   getSongSubmissionByRoundAndUser,
   upsertSongSubmission,
 } from "./submissions";
@@ -69,6 +70,36 @@ it("replaces a user's song for the same round without creating another row", asy
       songUrl: "https://soundcloud.com/artist/replacement",
     },
   );
+});
+
+it("finds a submission by round and song URL", async () => {
+  await upsertSongSubmission({
+    roundId,
+    userId: "owner",
+    songUrl: "https://soundcloud.com/artist/duplicate",
+  });
+
+  expect(
+    await getSongSubmissionByRoundAndUrl(
+      roundId,
+      "https://soundcloud.com/artist/duplicate",
+    ),
+  ).toMatchObject({
+    userId: "owner",
+    songUrl: "https://soundcloud.com/artist/duplicate",
+  });
+  expect(
+    await getSongSubmissionByRoundAndUrl(
+      roundId,
+      "https://soundcloud.com/artist/other",
+    ),
+  ).toBeUndefined();
+  expect(
+    await getSongSubmissionByRoundAndUrl(
+      "round-2",
+      "https://soundcloud.com/artist/duplicate",
+    ),
+  ).toBeUndefined();
 });
 
 it("allows a user to submit once in each round", async () => {

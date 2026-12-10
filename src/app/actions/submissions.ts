@@ -4,7 +4,10 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/lib/auth/dal";
 import { getRoundState, RoundState } from "@/app/lib/round-state";
 import { getRoundForUser } from "@/app/lib/rounds";
-import { upsertSongSubmission } from "@/app/lib/submissions";
+import {
+  getSongSubmissionByRoundAndUrl,
+  upsertSongSubmission,
+} from "@/app/lib/submissions";
 import { type FormState, SubmitSongFormSchema } from "@/app/lib/form-schemas";
 
 export async function submitSongAction(
@@ -36,6 +39,19 @@ export async function submitSongAction(
     return {
       errors: {
         songUrl: ["The submission deadline has passed."],
+      },
+    };
+  }
+
+  const existingSubmission = await getSongSubmissionByRoundAndUrl(
+    round.roundId,
+    validatedFields.data.songUrl,
+  );
+
+  if (existingSubmission && existingSubmission.userId !== user.userId) {
+    return {
+      errors: {
+        songUrl: ["This song has already been chosen."],
       },
     };
   }
